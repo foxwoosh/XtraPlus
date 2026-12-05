@@ -34,6 +34,7 @@ object TvRecentChannels {
         val displayName: String,
         val avatarUrl: String?,
         val watchedAt: Long,
+        val platform: com.github.andreyasadchy.xtra.platform.Platform = com.github.andreyasadchy.xtra.platform.Platform.TWITCH,
     )
 
     data class ResolvedItem(
@@ -45,7 +46,13 @@ object TvRecentChannels {
         val displayName: String get() = liveStream?.channelName?.takeIf { it.isNotBlank() } ?: entry.displayName
         val avatarUrl: String?
             get() = liveStream?.channelImage
-                ?: entry.avatarUrl?.takeIf { it.isNotBlank() }?.let { TwitchApiHelper.getProfileImage(it) }
+                ?: entry.avatarUrl?.takeIf { it.isNotBlank() }?.let {
+                    if (entry.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) {
+                        com.github.andreyasadchy.xtra.kick.KickApiHelper.getProfileImage(it, entry.channelId, entry.login)
+                    } else {
+                        TwitchApiHelper.getProfileImage(it)
+                    }
+                }
         val isLive: Boolean get() = liveStream != null
     }
 
@@ -99,7 +106,8 @@ object TvRecentChannels {
                     for (i in 0 until arr.length()) {
                         val obj = arr.optJSONObject(i) ?: continue
                         val login = obj.optString("login").trim().takeIf { it.isNotEmpty() } ?: continue
-                        if (!seen.add(login.lowercase())) continue
+                        val platform = com.github.andreyasadchy.xtra.platform.Platform.fromWire(obj.optString("platform", "twitch"))
+                        if (!seen.add("${platform.wire}:${login.lowercase()}")) continue
                         val channelId = obj.optString("channelId").trim().ifEmpty { null }
                         val displayName = obj.optString("displayName").trim().ifEmpty { login }
                         val avatarUrl = obj.optString("avatarUrl").trim().ifEmpty { null }
@@ -111,6 +119,7 @@ object TvRecentChannels {
                                 displayName = displayName,
                                 avatarUrl = avatarUrl,
                                 watchedAt = watchedAt,
+                                platform = platform,
                             )
                         )
                     }
@@ -138,19 +147,21 @@ object TvRecentChannels {
         login: String?,
         displayName: String?,
         avatarUrl: String?,
+        platform: com.github.andreyasadchy.xtra.platform.Platform = com.github.andreyasadchy.xtra.platform.Platform.TWITCH,
     ) {
         val cleanLogin = login?.trim()?.takeIf { it.isNotEmpty() } ?: return
         if (TvBlacklist.isChannelBlocked(channelId, cleanLogin)) return
         val existingList = readRaw(context)
-        val previous = existingList.find { it.login.equals(cleanLogin, ignoreCase = true) }
+        val previous = existingList.find { it.platform == platform && it.login.equals(cleanLogin, ignoreCase = true) }
         val merged = Entry(
             channelId = channelId?.takeIf { it.isNotBlank() } ?: previous?.channelId,
             login = cleanLogin,
             displayName = displayName?.trim()?.takeIf { it.isNotEmpty() } ?: previous?.displayName ?: cleanLogin,
             avatarUrl = avatarUrl?.takeIf { it.isNotBlank() } ?: previous?.avatarUrl,
             watchedAt = System.currentTimeMillis(),
+            platform = platform,
         )
-        val updated = (listOf(merged) + existingList.filterNot { it.login.equals(cleanLogin, ignoreCase = true) })
+        val updated = (listOf(merged) + existingList.filterNot { it.platform == platform && it.login.equals(cleanLogin, ignoreCase = true) })
             .take(MAX)
         write(context, updated, notify = true, immediate = false)
     }
@@ -248,6 +259,9 @@ object TvRecentChannels {
                     put("displayName", e.displayName)
                     put("avatarUrl", e.avatarUrl ?: "")
                     put("watchedAt", e.watchedAt)
+                    if (e.platform != com.github.andreyasadchy.xtra.platform.Platform.TWITCH) {
+                        put("platform", e.platform.wire)
+                    }
                 }
             )
         }

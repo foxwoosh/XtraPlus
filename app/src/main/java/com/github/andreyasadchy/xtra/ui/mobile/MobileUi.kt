@@ -222,9 +222,6 @@ object MobileUi {
             applyBrandHeader(toolbar, brandSubtitle)
         }
         ensureAccountAvatarLoaded(activity)
-        if (showPlatformSwitcher) {
-            attachMobilePlatformSwitcher(toolbar, activity)
-        }
 
         toolbar.menu.findItem(R.id.settings)?.let { item ->
             item.setIcon(R.drawable.tv_ic_settings)

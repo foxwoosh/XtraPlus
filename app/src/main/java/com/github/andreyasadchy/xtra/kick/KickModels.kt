@@ -13,11 +13,16 @@ import kotlinx.serialization.json.JsonElement
 data class KickThumbnailDto(
     val url: String? = null,
     val src: String? = null,
+    val responsive: String? = null,
     val srcset: String? = null,
 ) {
-    fun bestUrl(): String? = url?.takeIf { it.isNotBlank() }
-        ?: src?.takeIf { it.isNotBlank() }
-        ?: srcset?.substringBefore(' ')?.trim()?.takeIf { it.isNotBlank() }
+    fun bestUrl(): String? {
+        val candidate = url?.takeIf { it.isNotBlank() }
+            ?: src?.takeIf { it.isNotBlank() }
+            ?: responsive?.takeIf { it.isNotBlank() }
+            ?: srcset?.substringBefore(',')?.trim()?.substringBefore(' ')?.trim()?.takeIf { it.isNotBlank() }
+        return candidate?.trim()?.trimEnd(',')?.takeIf { it.startsWith("http") }
+    }
 }
 
 @Serializable

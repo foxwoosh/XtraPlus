@@ -24,7 +24,7 @@ object TvSettingIcons {
         "ui_language" to R.drawable.tv_ic_globe,
         "ui_settings" to R.drawable.tv_ic_view_quilt,
         "ui_interface_mode" to R.drawable.tv_ic_tv_small,
-        "kick_enabled" to R.drawable.ic_platform_kick,
+        "active_platform" to R.drawable.ic_platform_all,
         "kick_auto_green_theme" to R.drawable.tv_ic_palette,
         "kick_account" to R.drawable.tv_ic_person,
         "chat_settings" to R.drawable.tv_ic_chat,

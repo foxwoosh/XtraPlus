@@ -1599,4 +1599,7 @@
     <string name="kick_chat_connect_failed">تعذّر الاتصال بدردشة Kick</string>
     <string name="kick_login_required_chat">سجّل الدخول إلى Kick في الإعدادات لإرسال الرسائل</string>
     <string name="kick_chat_send_failed">تعذّر إرسال الرسالة إلى دردشة Kick</string>
+    <string name="platform_selector_title">المنصة</string>
+    <string name="kick_login_qr_title">تسجيل الدخول عبر الهاتف</string>
+    <string name="kick_login_qr_hint">امسح رمز QR هذا على نفس شبكة Wi-Fi لربط حساب Kick من هاتفك.</string>
 </resources>

@@ -1509,9 +1509,12 @@ class SettingsActivity : AppCompatActivity() {
                     }
                 }
             }
-            findPreference<SwitchPreferenceCompat>(C.KICK_ENABLED)?.setOnPreferenceChangeListener { _, newValue ->
-                val enabled = newValue as? Boolean ?: true
-                com.github.andreyasadchy.xtra.platform.PlatformState.setKickEnabled(requireContext(), enabled)
+            findPreference<ListPreference>(C.ACTIVE_PLATFORM)?.setOnPreferenceChangeListener { _, newValue ->
+                val wire = newValue as? String ?: "twitch"
+                com.github.andreyasadchy.xtra.platform.PlatformState.setPlatform(
+                    requireContext(),
+                    com.github.andreyasadchy.xtra.platform.PlatformFilter.fromWire(wire),
+                )
                 (requireActivity() as? SettingsActivity)?.setResult()
                 true
             }

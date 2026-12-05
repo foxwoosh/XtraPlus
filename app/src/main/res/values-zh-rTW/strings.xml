@@ -1599,4 +1599,7 @@
     <string name="kick_chat_connect_failed">無法連線至 Kick 聊天室</string>
     <string name="kick_login_required_chat">請在設定中登入 Kick 帳號後再傳送訊息</string>
     <string name="kick_chat_send_failed">無法傳送訊息至 Kick 聊天室</string>
+    <string name="platform_selector_title">平台</string>
+    <string name="kick_login_qr_title">使用手機登入</string>
+    <string name="kick_login_qr_hint">在同一 Wi-Fi 下掃描此 QR 碼，即可透過手機連結您的 Kick 帳號。</string>
 </resources>

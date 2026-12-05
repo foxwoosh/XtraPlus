@@ -53,6 +53,11 @@ enum class PlatformFilter(val wire: String) {
     val includesKick: Boolean
         get() = this == KICK || this == ALL
 
+    fun includes(platform: Platform): Boolean = when (platform) {
+        Platform.TWITCH -> includesTwitch
+        Platform.KICK -> includesKick
+    }
+
     fun next(): PlatformFilter = when (this) {
         TWITCH -> KICK
         KICK -> ALL

@@ -55,62 +55,53 @@ object PlatformState {
     @Synchronized
     fun reload(context: Context) {
         val prefs = context.applicationContext.prefs()
-        val enabled = prefs.getBoolean(C.KICK_ENABLED, true)
         val autoGreen = prefs.getBoolean(C.KICK_AUTO_GREEN_THEME, true)
         val saved = PlatformFilter.fromWire(prefs.getString(C.ACTIVE_PLATFORM, PlatformFilter.TWITCH.wire))
-        val effective = if (enabled) saved else PlatformFilter.TWITCH
+        val kickActive = saved != PlatformFilter.TWITCH
 
-        _kickEnabled.value = enabled
+        _kickEnabled.value = kickActive
         _kickAutoGreenTheme.value = autoGreen
-        _activePlatform.value = effective
+        _activePlatform.value = saved
 
-        composeKickEnabled = enabled
+        composeKickEnabled = kickActive
         composeKickAutoGreen = autoGreen
-        composePlatform = effective
+        composePlatform = saved
     }
 
     val current: PlatformFilter
-        get() = if (_kickEnabled.value) _activePlatform.value else PlatformFilter.TWITCH
+        get() = _activePlatform.value
 
     val isKickUiVisible: Boolean
-        get() = _kickEnabled.value
+        get() = _activePlatform.value != PlatformFilter.TWITCH
 
     val shouldUseKickGreenTheme: Boolean
-        get() = _kickEnabled.value && _kickAutoGreenTheme.value && _activePlatform.value == PlatformFilter.KICK
+        get() = _kickAutoGreenTheme.value && _activePlatform.value == PlatformFilter.KICK
 
-    /** True when cards should show explicit platform badges (in "All" mode or whenever Kick is enabled on mixed screens). */
+    /** True when cards should show explicit platform badges (in "All" mode). */
     val shouldShowPlatformBadges: Boolean
-        get() = _kickEnabled.value && _activePlatform.value == PlatformFilter.ALL
+        get() = _activePlatform.value == PlatformFilter.ALL
 
     fun setPlatform(context: Context, filter: PlatformFilter) {
-        val effective = if (_kickEnabled.value) filter else PlatformFilter.TWITCH
-        if (_activePlatform.value == effective && composePlatform == effective) return
+        val kickActive = filter != PlatformFilter.TWITCH
         context.applicationContext.prefs().edit {
-            putString(C.ACTIVE_PLATFORM, effective.wire)
+            putString(C.ACTIVE_PLATFORM, filter.wire)
         }
-        _activePlatform.value = effective
-        composePlatform = effective
+        _kickEnabled.value = kickActive
+        composeKickEnabled = kickActive
+        if (_activePlatform.value == filter && composePlatform == filter) return
+        _activePlatform.value = filter
+        composePlatform = filter
     }
 
     fun cyclePlatform(context: Context): PlatformFilter {
-        if (!_kickEnabled.value) return PlatformFilter.TWITCH
         val next = _activePlatform.value.next()
         setPlatform(context, next)
         return next
     }
 
     fun setKickEnabled(context: Context, enabled: Boolean) {
-        context.applicationContext.prefs().edit {
-            putBoolean(C.KICK_ENABLED, enabled)
-            if (!enabled) {
-                putString(C.ACTIVE_PLATFORM, PlatformFilter.TWITCH.wire)
-            }
-        }
-        _kickEnabled.value = enabled
-        composeKickEnabled = enabled
         if (!enabled) {
-            _activePlatform.value = PlatformFilter.TWITCH
-            composePlatform = PlatformFilter.TWITCH
+            setPlatform(context, PlatformFilter.TWITCH)
         }
     }
 

@@ -311,8 +311,14 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
         }
         viewLifecycleOwner.lifecycleScope.launch {
             // a video watched in the mini player over the home comes in "Continue watching" right away
-            com.github.andreyasadchy.xtra.ui.tv.TvResumeHistory.changes.collect {
-                context.let { resumeItems.value = com.github.andreyasadchy.xtra.ui.tv.TvResumeHistory.list(it) }
+            kotlinx.coroutines.flow.combine(
+                com.github.andreyasadchy.xtra.ui.tv.TvResumeHistory.changes,
+                com.github.andreyasadchy.xtra.platform.PlatformState.activePlatform,
+            ) { _, p -> p }.collect { activePlatform ->
+                context.let { ctx ->
+                    resumeItems.value = com.github.andreyasadchy.xtra.ui.tv.TvResumeHistory.list(ctx)
+                        .filter { activePlatform.includes(it.platform) }
+                }
             }
         }
         viewLifecycleOwner.lifecycleScope.launch {
@@ -914,7 +920,9 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
     /** "Continue watching" and the statistics, read on this device. */
     private fun loadLocalRows() {
         val context = context ?: return
+        val activePlatform = com.github.andreyasadchy.xtra.platform.PlatformState.current
         resumeItems.value = com.github.andreyasadchy.xtra.ui.tv.TvResumeHistory.list(context)
+            .filter { activePlatform.includes(it.platform) }
         com.github.andreyasadchy.xtra.ui.tv.TvLauncherChannels.syncWatchNext(context)
         loadStats()
     }
@@ -989,6 +997,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
         durationSeconds = durationSeconds,
         type = type,
         subOnly = subOnly,
+        platform = platform,
     )
 
     private fun com.github.andreyasadchy.xtra.model.ui.Video.toResumeItem(positionMs: Long) = com.github.andreyasadchy.xtra.ui.tv.TvResumeHistory.Item(
@@ -1006,6 +1015,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
         positionMs = positionMs,
         type = type,
         subOnly = subOnly,
+        platform = platform,
     )
 
     /** OK held down on a video of "Continue watching" or "Followed videos": resume, watch from the start, remove from the history, open channel. */

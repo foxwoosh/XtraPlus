@@ -5,6 +5,18 @@
         <item>MediaPlayer</item>
     </string-array>
 
+    <string-array name="platformEntries">
+        <item>@string/platform_twitch</item>
+        <item>@string/platform_kick</item>
+        <item>@string/platform_all</item>
+    </string-array>
+
+    <string-array name="platformValues">
+        <item>twitch</item>
+        <item>kick</item>
+        <item>all</item>
+    </string-array>
+
     <string-array name="networkLibraryEntries">
         <item>HttpEngine</item>
         <item>Cronet</item>

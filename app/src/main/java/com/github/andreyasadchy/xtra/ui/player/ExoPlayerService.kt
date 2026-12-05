@@ -376,6 +376,7 @@ class ExoPlayerService : BasePlaybackService() {
                             login = login,
                             displayName = channelName,
                             avatarUrl = channelImage,
+                            platform = platform,
                         )
                     }
                 } else if (type != STREAM || login == null) {
@@ -5862,6 +5863,7 @@ class ExoPlayerService : BasePlaybackService() {
                 durationSeconds = durationSeconds ?: player?.duration?.takeIf { duration -> duration > 0 }?.div(1000)?.toInt(),
                 positionMs = position,
                 type = videoType,
+                platform = platform,
             )
         )
     }

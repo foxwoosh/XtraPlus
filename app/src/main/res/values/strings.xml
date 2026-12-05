@@ -1620,4 +1620,7 @@
     <string name="kick_chat_connect_failed">Could not connect to Kick chat</string>
     <string name="kick_login_required_chat">Sign in to Kick in Settings or Account to send chat messages</string>
     <string name="kick_chat_send_failed">Could not send message to Kick chat</string>
+    <string name="platform_selector_title">Platform</string>
+    <string name="kick_login_qr_title">Sign in with your phone</string>
+    <string name="kick_login_qr_hint">Scan this QR code on the same Wi-Fi to connect your Kick account from your phone.</string>
 </resources>

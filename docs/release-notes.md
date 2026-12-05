@@ -1,15 +1,19 @@
 # XtraPlus 1.5.0
 
 ### New Feature — Kick Support (Android TV & Mobile)
-- **Instant Platform Switcher (Twitch / Kick / All)**:
-  - Switch seamlessly between **Twitch**, **Kick**, or **All** (merged feeds) from the Android TV side menu (open & compact rail), the quick switcher pill next to *Refresh* on TV Home, or the top switcher bar on Mobile.
-  - Defaults to **Twitch** on launch, and includes a **Show Kick** toggle in Interface settings if you prefer a 100% Twitch experience.
-- **Official Platform Badges & Merged Categories**:
-  - In **All** mode, stream cards display the official Twitch or Kick logo, and shared categories (*Just Chatting*, *GTA V*, *Valorant*, etc.) merge cleanly with both logos side by side.
+- **Clean Platform Selector (Twitch / Kick / All)**:
+  - Choose **Twitch**, **Kick**, or **All** (merged feeds) directly in **Settings → Interface** on both Android TV and Mobile.
+  - Defaults to **Twitch** on launch for a 100% familiar interface with zero Kick requests until you switch.
+- **Official Platform Logos & Merged Categories**:
+  - In **All** mode, stream, channel, and VOD cards display the official Twitch or Kick logo, and shared categories (*Just Chatting*, *GTA V*, *Valorant*, etc.) merge cleanly with both logos side by side.
 - **Kick Live Streams, TV Previews, VODs, Clips, Chat & Account**:
-  - Watch Kick live streams, live TV card previews, VODs, and clips directly in ExoPlayer, read and send real-time Kick chat (including Kick native emotes and 7TV Kick emotes), and sign in with an isolated Kick account without affecting your Twitch accounts.
+  - Watch Kick live streams, live TV card previews, VODs, and clips directly in ExoPlayer, read and send real-time Kick chat (with native Kick and 7TV emotes), and sign in with an isolated Kick account (on Mobile via the Accounts sheet or Settings, and on Android TV via direct login with virtual D-pad cursor or phone QR code).
 - **Automatic Kick Green Theme**:
   - Automatically transitions the accent color to Kick green when browsing Kick (can be disabled in Interface settings).
+
+### Android TV Improvements
+- **Unified Stream Card Badges**:
+  - Stream cards across *Popular*, *Games*, *Following*, and *Search* now share the same clean modern badges as TV Home (`LIVE` + platform logo, language flag, eye viewer count, and uptime).
 
 ### Install
 - **Direct APK**: Download the 1.5.0 APK below and install it over the previous version — your settings and Twitch accounts are kept.

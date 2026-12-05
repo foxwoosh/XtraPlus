@@ -1599,4 +1599,7 @@
     <string name="kick_chat_connect_failed">Não foi possível conectar ao chat do Kick</string>
     <string name="kick_login_required_chat">Entre no Kick nas configurações para enviar mensagens</string>
     <string name="kick_chat_send_failed">Não foi possível enviar mensagem no chat do Kick</string>
+    <string name="platform_selector_title">Plataforma</string>
+    <string name="kick_login_qr_title">Entrar pelo celular</string>
+    <string name="kick_login_qr_hint">Escaneie este QR code na mesma rede Wi-Fi para conectar sua conta Kick pelo celular.</string>
 </resources>

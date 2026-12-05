@@ -360,7 +360,7 @@ internal fun StreamCard(
                     )
                 }
                 val playbackContext = LocalContext.current
-                // top-left: red "LIVE" (+ optional Playing / PiP pill right next to it)
+                // top-left: red "LIVE" + optional official platform logo badge + optional Playing / PiP pill
                 Row(
                     Modifier
                         .align(Alignment.TopStart)
@@ -377,6 +377,16 @@ internal fun StreamCard(
                         Box(Modifier.size(6.dp).background(Color.White, CircleShape))
                         Spacer(Modifier.width(4.dp))
                         Text("LIVE", fontSize = if (small) 10.sp else 11.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+                    }
+                    if (com.github.andreyasadchy.xtra.platform.PlatformState.composeKickEnabled &&
+                        (com.github.andreyasadchy.xtra.platform.PlatformState.composePlatform == com.github.andreyasadchy.xtra.platform.PlatformFilter.ALL ||
+                            stream.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK)
+                    ) {
+                        Spacer(Modifier.width(5.dp))
+                        com.github.andreyasadchy.xtra.ui.tv.PlatformLogoBadge(
+                            platform = stream.platform,
+                            small = small,
+                        )
                     }
                     signals.playbackBadge(playbackContext, stream.channelLogin)?.let { badge ->
                         Spacer(Modifier.width(5.dp))
@@ -424,19 +434,6 @@ internal fun StreamCard(
                             .clip(RoundedCornerShape(5.dp))
                             .background(Color(0xB3000000))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
-                // official platform logo badge at top-start in "All" mode or for Kick streams
-                if (com.github.andreyasadchy.xtra.platform.PlatformState.composeKickEnabled &&
-                    (com.github.andreyasadchy.xtra.platform.PlatformState.composePlatform == com.github.andreyasadchy.xtra.platform.PlatformFilter.ALL ||
-                        stream.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK)
-                ) {
-                    com.github.andreyasadchy.xtra.ui.tv.PlatformLogoBadge(
-                        platform = stream.platform,
-                        small = small,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(8.dp),
                     )
                 }
                 // optional stream language badge at the top right (disabled by default)

@@ -20,19 +20,21 @@ class KickStreamsDataSource(
     private val categorySlug: String? = null,
     private val languageCode: String? = null,
     private val ascending: Boolean = false,
+    private val sort: String? = null,
 ) : PagingSource<Int, Stream>() {
 
     override fun getRefreshKey(state: PagingState<Int, Stream>): Int? = null
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Stream> {
         val page = params.key ?: 1
+        val effectiveSort = sort ?: if (ascending) "asc" else "desc"
         return try {
             val res = kickRepository.getTopStreams(
                 page = page,
                 limit = params.loadSize.coerceIn(12, 40),
                 categorySlug = categorySlug,
                 languageCode = languageCode,
-                sort = if (ascending) "asc" else "desc",
+                sort = effectiveSort,
             )
             LoadResult.Page(
                 data = res.items,
@@ -124,6 +126,28 @@ class KickFollowedChannelsDataSource(
                     .thenBy { it.name ?: it.login ?: "" }
             )
             LoadResult.Page(data = list, prevKey = null, nextKey = null)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            LoadResult.Error(e)
+        }
+    }
+}
+
+class KickFollowedVideosDataSource(
+    private val kickRepository: KickRepository,
+    private val localFollowsRepository: LocalChannelFollowsRepository,
+    private val sortByViews: Boolean = false,
+) : PagingSource<Int, Video>() {
+
+    override fun getRefreshKey(state: PagingState<Int, Video>): Int? = null
+
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Video> {
+        if ((params.key ?: 0) > 0) return LoadResult.Page(emptyList(), prevKey = null, nextKey = null)
+        return try {
+            val localLogins = localFollowsRepository.getAllByPlatform("kick").mapNotNull { it.userLogin }
+            val videos = kickRepository.getFollowedVideos(localLogins)
+            val sorted = if (sortByViews) videos.sortedByDescending { it.viewCount ?: 0 } else videos
+            LoadResult.Page(data = sorted, prevKey = null, nextKey = null)
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             LoadResult.Error(e)

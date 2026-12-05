@@ -218,6 +218,18 @@ class FollowedChannelsAdapter(
                     } else {
                         localText.visibility = View.GONE
                     }
+                    val showPlatformBadge = com.github.andreyasadchy.xtra.platform.PlatformState.isKickUiVisible &&
+                        (com.github.andreyasadchy.xtra.platform.PlatformState.shouldShowPlatformBadges ||
+                            item.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK)
+                    if (showPlatformBadge) {
+                        platformBadge.setImageResource(
+                            if (item.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) R.drawable.ic_platform_kick
+                            else R.drawable.ic_platform_twitch
+                        )
+                        platformBadge.visibility = View.VISIBLE
+                    } else {
+                        platformBadge.visibility = View.GONE
+                    }
                     val isTv = com.github.andreyasadchy.xtra.ui.view.TvUi.isTv(context)
                     if (isTv) {
                         bindTv(item)

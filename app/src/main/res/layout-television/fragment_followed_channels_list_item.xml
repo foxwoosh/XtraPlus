@@ -78,6 +78,20 @@
             tools:visibility="visible" />
 
         <ImageView
+            android:id="@+id/platformBadge"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:background="@drawable/bg_platform_badge"
+            android:importantForAccessibility="no"
+            android:padding="3dp"
+            android:scaleType="fitCenter"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:src="@drawable/ic_platform_kick"
+            tools:visibility="visible" />
+
+        <ImageView
             android:id="@+id/localIcon"
             android:layout_width="14dp"
             android:layout_height="14dp"

@@ -69,30 +69,64 @@ class FollowedVideosViewModel(
         get() = filter.value?.type ?: VideosSortDialog.VIDEO_TYPE_ALL
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val flow = filter.flatMapLatest {
+    val flow = kotlinx.coroutines.flow.combine(
+        filter,
+        com.github.andreyasadchy.xtra.platform.PlatformState.activePlatform,
+    ) { f, p -> f to p }.flatMapLatest { (_, activePlatform) ->
         Pager(
             PagingConfig(pageSize = 30, prefetchDistance = 3, initialLoadSize = 30)
         ) {
-            FollowedVideosDataSource(
-                gqlQueryType = when (type) {
-                    VideosSortDialog.VIDEO_TYPE_ALL -> null
-                    VideosSortDialog.VIDEO_TYPE_ARCHIVE -> BroadcastType.ARCHIVE
-                    VideosSortDialog.VIDEO_TYPE_HIGHLIGHT -> BroadcastType.HIGHLIGHT
-                    VideosSortDialog.VIDEO_TYPE_UPLOAD -> BroadcastType.UPLOAD
-                    else -> null
-                },
-                gqlQuerySort = when (sort) {
-                    VideosSortDialog.SORT_TIME -> VideoSort.TIME
-                    VideosSortDialog.SORT_VIEWS -> VideoSort.VIEWS
-                    else -> VideoSort.TIME
-                },
-                gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext),
-                graphQLRepository = graphQLRepository,
-                enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),
-                networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-            )
+            createSource(activePlatform)
         }.flow
     }.cachedIn(viewModelScope)
+
+    private fun createTwitchSource() = FollowedVideosDataSource(
+        gqlQueryType = when (type) {
+            VideosSortDialog.VIDEO_TYPE_ALL -> null
+            VideosSortDialog.VIDEO_TYPE_ARCHIVE -> BroadcastType.ARCHIVE
+            VideosSortDialog.VIDEO_TYPE_HIGHLIGHT -> BroadcastType.HIGHLIGHT
+            VideosSortDialog.VIDEO_TYPE_UPLOAD -> BroadcastType.UPLOAD
+            else -> null
+        },
+        gqlQuerySort = when (sort) {
+            VideosSortDialog.SORT_TIME -> VideoSort.TIME
+            VideosSortDialog.SORT_VIEWS -> VideoSort.VIEWS
+            else -> VideoSort.TIME
+        },
+        gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext),
+        graphQLRepository = graphQLRepository,
+        enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+        networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
+    )
+
+    private fun createSource(
+        activePlatform: com.github.andreyasadchy.xtra.platform.PlatformFilter,
+    ): androidx.paging.PagingSource<Int, Video> {
+        if (activePlatform == com.github.andreyasadchy.xtra.platform.PlatformFilter.TWITCH) {
+            return createTwitchSource()
+        }
+        val module = (applicationContext.applicationContext as XtraApp).xtraModule
+        val byViews = sort == VideosSortDialog.SORT_VIEWS
+        val kickSource = com.github.andreyasadchy.xtra.repository.datasource.KickFollowedVideosDataSource(
+            kickRepository = module.kickRepository,
+            localFollowsRepository = module.localChannelFollowsRepository,
+            sortByViews = byViews,
+        )
+        if (activePlatform == com.github.andreyasadchy.xtra.platform.PlatformFilter.KICK) {
+            return kickSource
+        }
+        return com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource(
+            twitchSource = createTwitchSource(),
+            kickSource = kickSource,
+            merge = { t, k ->
+                com.github.andreyasadchy.xtra.platform.PlatformMerge.mergeVideos(
+                    twitch = t,
+                    kick = k,
+                    byViews = byViews,
+                )
+            },
+        )
+    }
 
     suspend fun getChannelSort(id: String): ChannelSort? {
         return channelSortRepository.getById(id)

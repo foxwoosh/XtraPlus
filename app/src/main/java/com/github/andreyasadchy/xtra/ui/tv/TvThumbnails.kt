@@ -47,6 +47,9 @@ object TvThumbnails {
      */
     fun picture(stream: Stream, thumbnail: String?): String? {
         remember(stream)
+        if (stream.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) {
+            return thumbnail
+        }
         return withStamp(thumbnail, minute())
     }
 
@@ -124,7 +127,15 @@ object TvThumbnails {
                 response
             }
             .addInterceptor { chain ->
-                val req = chain.request()
+                val orig = chain.request()
+                val req = if (orig.url.host.endsWith("kick.com", ignoreCase = true)) {
+                    orig.newBuilder()
+                        .header("User-Agent", com.github.andreyasadchy.xtra.kick.KickHttpClient.USER_AGENT)
+                        .header("Referer", "https://kick.com/")
+                        .build()
+                } else {
+                    orig
+                }
                 val reqUrl = req.url.toString()
                 val response = chain.proceed(req)
                 val finalUrl = response.request.url.toString()
@@ -167,7 +178,7 @@ object TvThumbnails {
     fun minute() = System.currentTimeMillis() / STAMP_BUCKET_MS
 
     fun withStamp(url: String?, stamp: Long): String? {
-        if (url.isNullOrBlank() || url.contains("404_preview")) return url
+        if (url.isNullOrBlank() || url.contains("404_preview") || url.contains("kick.com", ignoreCase = true)) return url
         return url + (if (url.contains('?')) "&" else "?") + "t=" + stamp
     }
 

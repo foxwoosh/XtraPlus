@@ -89,6 +89,16 @@ object PlatformMerge {
         return ""
     }
 
+    /** Maps a Twitch/display category name or slug to Kick's subcategory slug. */
+    fun kickCategorySlugFor(name: String?, slug: String? = null): String? {
+        val key = canonicalCategoryKey(name, slug)
+        if (key.isEmpty()) return null
+        return when (key) {
+            "slots-casino" -> "slots"
+            else -> key
+        }
+    }
+
     fun mergeStreams(
         twitch: List<Stream>,
         kick: List<Stream>,

@@ -1599,4 +1599,7 @@
     <string name="kick_chat_connect_failed">Не удалось подключиться к чату Kick</string>
     <string name="kick_login_required_chat">Войдите в Kick в настройках, чтобы отправлять сообщения</string>
     <string name="kick_chat_send_failed">Не удалось отправить сообщение в чат Kick</string>
+    <string name="platform_selector_title">Платформа</string>
+    <string name="kick_login_qr_title">Вход через телефон</string>
+    <string name="kick_login_qr_hint">Отсканируйте этот QR-код в той же сети Wi-Fi, чтобы подключить аккаунт Kick с телефона.</string>
 </resources>

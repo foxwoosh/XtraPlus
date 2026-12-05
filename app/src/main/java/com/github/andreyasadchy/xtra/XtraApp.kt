@@ -115,6 +115,10 @@ class XtraApp : Application(), SingletonImageLoader.Factory {
                                                         addHeader(entry.key, it)
                                                     }
                                                 }
+                                                if (request.url.contains("kick.com", ignoreCase = true)) {
+                                                    addHeader("User-Agent", com.github.andreyasadchy.xtra.kick.KickHttpClient.USER_AGENT)
+                                                    addHeader("Referer", "https://kick.com/")
+                                                }
                                                 requestBody?.let {
                                                     setUploadDataProvider(NetworkUtils.ByteArrayUploadProvider(requestBody), xtraModule.cronetExecutor.value)
                                                 }
@@ -176,6 +180,10 @@ class XtraApp : Application(), SingletonImageLoader.Factory {
                                                     entry.value.forEach {
                                                         addHeader(entry.key, it)
                                                     }
+                                                }
+                                                if (request.url.contains("kick.com", ignoreCase = true)) {
+                                                    addHeader("User-Agent", com.github.andreyasadchy.xtra.kick.KickHttpClient.USER_AGENT)
+                                                    addHeader("Referer", "https://kick.com/")
                                                 }
                                                 requestBody?.let {
                                                     setUploadDataProvider(UploadDataProviders.create(requestBody), xtraModule.cronetExecutor.value)

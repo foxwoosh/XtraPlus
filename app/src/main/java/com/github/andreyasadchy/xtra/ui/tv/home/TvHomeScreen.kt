@@ -544,11 +544,7 @@ fun TvHomeScreen(
                 if (it.hasFocus) homeEverFocused = true
             }
     ) {
-        val showPlatformPill = com.github.andreyasadchy.xtra.platform.PlatformState.composeKickEnabled
-        val platformRequester = remember { FocusRequester() }
-        var platformFocused by remember { mutableStateOf(false) }
-        val contextForSwitch = LocalContext.current
-        // always on screen above the rows: refresh, quick platform switch pill, optional stats pill, greeting, and time
+        // always on screen above the rows: refresh, optional stats pill, greeting, and time
         Row(
             Modifier.fillMaxWidth().padding(start = startInset + 12.dp, end = endInset + 12.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -557,7 +553,7 @@ fun TvHomeScreen(
                 actions,
                 Modifier
                     .focusRequester(refreshRequester)
-                    .focusProperties { canFocus = refreshAllowed || platformFocused || badgeFocused || !hasCards }
+                    .focusProperties { canFocus = refreshAllowed || badgeFocused || !hasCards }
                     .onFocusChanged {
                         refreshFocused = it.hasFocus
                         if (!it.hasFocus) refreshAllowed = false
@@ -567,57 +563,22 @@ fun TvHomeScreen(
                         if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown && hasCards) {
                             focus.focusLast()
                             true
-                        } else if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionRight) {
-                            if (showPlatformPill) {
-                                runCatching { platformRequester.requestFocus() }
-                                true
-                            } else if (!showStatsBadge || actions.statsBadges().isEmpty()) {
-                                true
-                            } else {
-                                false
-                            }
+                        } else if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionRight && (!showStatsBadge || actions.statsBadges().isEmpty())) {
+                            true
                         } else false
                     }
             )
-            if (showPlatformPill) {
-                Spacer(Modifier.width(10.dp))
-                com.github.andreyasadchy.xtra.ui.tv.TvPlatformQuickPill(
-                    modifier = Modifier
-                        .focusRequester(platformRequester)
-                        .focusProperties { canFocus = refreshFocused || platformFocused || badgeFocused || !hasCards }
-                        .onFocusChanged { platformFocused = it.hasFocus }
-                        .onPreviewKeyEvent { event ->
-                            if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown && hasCards) {
-                                focus.focusLast()
-                                true
-                            } else if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionLeft) {
-                                refreshAllowed = true
-                                runCatching { refreshRequester.requestFocus() }
-                                true
-                            } else if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionRight && (!showStatsBadge || actions.statsBadges().isEmpty())) {
-                                true
-                            } else false
-                        },
-                    onCycle = {
-                        com.github.andreyasadchy.xtra.platform.PlatformState.cyclePlatform(contextForSwitch)
-                        (contextForSwitch as? com.github.andreyasadchy.xtra.ui.main.MainActivity)?.refreshTvAmbientColor()
-                    },
-                )
-            }
             Spacer(Modifier.weight(1f))
             if (showStatsBadge) {
-                // a statistic that changes each minute, OK opens their page; reached from "refresh" / platform pill (right)
+                // a statistic that changes each minute, OK opens their page; reached from "refresh" (right)
                 StatsBadge(
                     actions,
                     Modifier
-                        .focusProperties { canFocus = refreshFocused || platformFocused || badgeFocused || !hasCards }
+                        .focusProperties { canFocus = refreshFocused || badgeFocused || !hasCards }
                         .onFocusChanged { badgeFocused = it.hasFocus }
                         .onPreviewKeyEvent { event ->
                             if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown && hasCards) {
                                 focus.focusLast()
-                                true
-                            } else if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionLeft && showPlatformPill) {
-                                runCatching { platformRequester.requestFocus() }
                                 true
                             } else if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionRight) {
                                 true

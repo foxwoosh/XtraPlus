@@ -1352,12 +1352,26 @@ object TvStreamSwitcher {
                     com.github.andreyasadchy.xtra.ui.view.TvMarquee.update(gameName, hasFocus)
                     if (hasFocus) {
                         onFocused?.invoke(holder.bindingAdapterPosition)
-                        preview?.schedule(view, stream.channelLogin)
+                        preview?.schedule(view, stream)
                     } else if (preview?.isPreviewing(view) == true) {
                         preview.stop()
                     }
                 }
                 thumbnail.visibility = View.VISIBLE
+                mobileLiveBadge?.visibility = View.VISIBLE
+                thumbnailBottomScrim?.visibility = View.VISIBLE
+                val showPlatform = com.github.andreyasadchy.xtra.platform.PlatformState.isKickUiVisible &&
+                    (com.github.andreyasadchy.xtra.platform.PlatformState.shouldShowPlatformBadges ||
+                        stream.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK)
+                if (showPlatform) {
+                    platformBadge.setImageResource(
+                        if (stream.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) R.drawable.ic_platform_kick
+                        else R.drawable.ic_platform_twitch
+                    )
+                    platformBadge.visibility = View.VISIBLE
+                } else {
+                    platformBadge.visibility = View.GONE
+                }
                 context.imageLoader.enqueue(
                     ImageRequest.Builder(context).apply {
                         data(com.github.andreyasadchy.xtra.ui.tv.TvThumbnails.picture(stream, stream.thumbnail))
@@ -1386,11 +1400,7 @@ object TvStreamSwitcher {
                 val count = stream.viewerCount
                 if (count != null) {
                     viewers.visibility = View.VISIBLE
-                    viewers.text = context.resources.getQuantityString(
-                        R.plurals.viewers,
-                        count,
-                        TwitchApiHelper.formatCount(count, context.prefs().getBoolean(C.UI_TRUNCATE_VIEW_COUNT, true))
-                    )
+                    viewers.text = TwitchApiHelper.formatCount(count, context.prefs().getBoolean(C.UI_TRUNCATE_VIEW_COUNT, true))
                 } else {
                     viewers.visibility = View.GONE
                 }

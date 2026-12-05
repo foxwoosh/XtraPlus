@@ -1600,4 +1600,7 @@
     <string name="kick_chat_connect_failed">Tidak dapat terhubung ke obrolan Kick</string>
     <string name="kick_login_required_chat">Masuk ke Kick di Pengaturan untuk mengirim pesan</string>
     <string name="kick_chat_send_failed">Gagal mengirim pesan ke obrolan Kick</string>
+    <string name="platform_selector_title">Platform</string>
+    <string name="kick_login_qr_title">Masuk lewat ponsel</string>
+    <string name="kick_login_qr_hint">Pindai kode QR ini di Wi-Fi yang sama untuk menghubungkan akun Kick dari ponsel Anda.</string>
 </resources>

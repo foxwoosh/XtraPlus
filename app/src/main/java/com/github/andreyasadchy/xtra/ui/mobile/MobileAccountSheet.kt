@@ -459,6 +459,83 @@ internal object MobileAccountSheet {
                         Text(activity.getString(R.string.tv_accounts_add))
                     }
                 }
+                Spacer(Modifier.height(14.dp))
+                val kickAuth = (activity.applicationContext as com.github.andreyasadchy.xtra.XtraApp).xtraModule.kickAuthManager
+                var kickUsername by remember { mutableStateOf(kickAuth.getUsername(activity)) }
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(
+                            1.dp,
+                            androidx.compose.ui.graphics.Color(0x5553FC18),
+                            RoundedCornerShape(16.dp),
+                        ),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_platform_kick),
+                            contentDescription = "Kick",
+                            tint = androidx.compose.ui.graphics.Color.Unspecified,
+                            modifier = Modifier.size(26.dp),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = activity.getString(R.string.kick_account_title),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = if (!kickUsername.isNullOrBlank()) {
+                                    activity.getString(R.string.kick_account_summary_signed_in, kickUsername)
+                                } else {
+                                    activity.getString(R.string.kick_account_summary_signed_out)
+                                },
+                                fontSize = 12.5.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (!kickUsername.isNullOrBlank()) {
+                            OutlinedButton(
+                                onClick = {
+                                    kickAuth.logout(activity)
+                                    kickUsername = null
+                                    TvToast.makeText(
+                                        activity,
+                                        activity.getString(R.string.kick_logged_out),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text(activity.getString(R.string.log_out))
+                            }
+                        } else {
+                            Button(
+                                onClick = {
+                                    dismiss()
+                                    activity.startActivity(
+                                        android.content.Intent(
+                                            activity,
+                                            com.github.andreyasadchy.xtra.ui.login.KickLoginActivity::class.java,
+                                        )
+                                    )
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text(activity.getString(R.string.log_in))
+                            }
+                        }
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
             }
         }

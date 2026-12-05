@@ -1600,4 +1600,7 @@
     <string name="kick_chat_connect_failed">Kick sohbetine bağlanılamadı</string>
     <string name="kick_login_required_chat">Mesaj göndermek için Ayarlar\'dan Kick hesabınıza giriş yapın</string>
     <string name="kick_chat_send_failed">Kick sohbetine mesaj gönderilemedi</string>
+    <string name="platform_selector_title">Platform</string>
+    <string name="kick_login_qr_title">Telefonla giriş yap</string>
+    <string name="kick_login_qr_hint">Kick hesabını telefonundan bağlamak için aynı Wi-Fi ağında bu QR kodu tara.</string>
 </resources>

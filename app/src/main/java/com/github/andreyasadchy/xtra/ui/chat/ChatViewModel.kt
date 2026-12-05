@@ -2061,9 +2061,12 @@ class ChatViewModel(
         ownUserId = module.kickAuthManager.getUserId(applicationContext)
 
         chatReadJob = viewModelScope.launch(Dispatchers.IO) {
-            val info = if (activeKickChatroomId.isNullOrBlank() || resolvedChannelId.isNullOrBlank()) {
+            var info = if (activeKickChatroomId.isNullOrBlank() || resolvedChannelId.isNullOrBlank()) {
                 runCatching { module.kickRepository.getChannel(channelSlug) }.getOrNull()
             } else null
+            if (activeKickChatroomId.isNullOrBlank() && info?.chatroomId.isNullOrBlank()) {
+                info = runCatching { module.kickRepository.getChannel(channelSlug, forceRefresh = true) }.getOrNull() ?: info
+            }
 
             val chatroomId = activeKickChatroomId ?: info?.chatroomId
             val chId = resolvedChannelId ?: info?.channelId
@@ -2093,9 +2096,11 @@ class ChatViewModel(
                 }
             }
 
-            // Load recent Kick chat history if enabled
+            // Load recent Kick chat history (bounded timeout so real-time Pusher never stalls)
             if (applicationContext.prefs().getBoolean(C.CHAT_RECENT, true) && !chId.isNullOrBlank()) {
-                val history = runCatching { module.kickRepository.getChatHistory(chId) }.getOrDefault(emptyList())
+                val history = kotlinx.coroutines.withTimeoutOrNull(2_500L) {
+                    runCatching { module.kickRepository.getChatHistory(chId) }.getOrDefault(emptyList())
+                }.orEmpty()
                 for (msg in history) {
                     onMessage(com.github.andreyasadchy.xtra.kick.KickCentrifugoChatWebSocket.toChatMessage(msg))
                 }

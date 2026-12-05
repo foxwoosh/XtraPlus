@@ -37,11 +37,12 @@ class KickCentrifugoChatWebSocket(
     }
 
     companion object {
-        const val CENTRIFUGO_WS_URL = "wss://realtime.us-east-1.platform.kick.com/connection/websocket"
+        const val PUSHER_WS_URL = "wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0-rc2&flash=false"
+        const val CENTRIFUGO_WS_URL = PUSHER_WS_URL
         private val KICK_EMOTE_REGEX = Regex("""\[emote:(\d+):([^\]]+)\]""")
 
         /**
-         * Converts a Kick chat message (from Centrifugo or history REST API) into XtraPlus's standard
+         * Converts a Kick chat message (from Pusher or history REST API) into XtraPlus's standard
          * [ChatMessage], transforming `[emote:12345:KEKW]` tokens into inline [TwitchEmote] spans pointing
          * directly to `https://files.kick.com/emotes/{id}/fullsize` so existing chat rendering works seamlessly.
          */
@@ -111,7 +112,7 @@ class KickCentrifugoChatWebSocket(
 
     fun connect(scope: CoroutineScope): Job = scope.launch(Dispatchers.IO) {
         val ws = WebSocket(
-            url = CENTRIFUGO_WS_URL,
+            url = PUSHER_WS_URL,
             listener = WsListener(),
             headers = mapOf(
                 "Origin" to "https://kick.com",
@@ -130,17 +131,7 @@ class KickCentrifugoChatWebSocket(
         webSocket = null
     }
 
-    private suspend fun sendConnectHandshake(ws: WebSocket) {
-        val connectCmd = JSONObject().apply {
-            put("id", commandId.getAndIncrement())
-            put("connect", JSONObject().apply {
-                put("name", "js")
-            })
-        }
-        ws.write(connectCmd.toString())
-    }
-
-    private suspend fun subscribeChannels(ws: WebSocket) {
+    private suspend fun subscribePusherChannels(ws: WebSocket) {
         val channels = buildList {
             add("chatrooms.$chatroomId.v2")
             add("chatroom_$chatroomId")
@@ -150,8 +141,9 @@ class KickCentrifugoChatWebSocket(
         }
         for (ch in channels) {
             val sub = JSONObject().apply {
-                put("id", commandId.getAndIncrement())
-                put("subscribe", JSONObject().apply {
+                put("event", "pusher:subscribe")
+                put("data", JSONObject().apply {
+                    put("auth", "")
                     put("channel", ch)
                 })
             }
@@ -162,16 +154,13 @@ class KickCentrifugoChatWebSocket(
     private inner class WsListener : WebSocket.Listener {
         override suspend fun onConnect(webSocket: WebSocket) {
             connectEmitted = false
-            sendConnectHandshake(webSocket)
         }
 
         override suspend fun onMessage(webSocket: WebSocket, message: String) {
-            // Centrifugo may send NDJSON (multiple JSON objects separated by '\n')
             for (line in message.split('\n')) {
                 val trimmed = line.trim()
                 if (trimmed.isEmpty()) continue
                 if (trimmed == "{}") {
-                    // Centrifugo server ping -> reply with empty pong object
                     webSocket.write("{}")
                     continue
                 }
@@ -187,19 +176,63 @@ class KickCentrifugoChatWebSocket(
     internal suspend fun handleFrame(ws: WebSocket?, rawJson: String) {
         val root = runCatching { json.parseToJsonElement(rawJson) as? JsonObject }.getOrNull() ?: return
 
-        // Handshake ack -> subscribe to chatroom channels
+        // 1. Pusher protocol frames (Kick's primary public chat WebSocket)
+        val pusherEvent = root["event"]?.jsonPrimitive?.contentOrNull
+        if (!pusherEvent.isNullOrBlank()) {
+            when (pusherEvent) {
+                "pusher:connection_established" -> {
+                    if (!connectEmitted) {
+                        connectEmitted = true
+                        listener.onConnect()
+                    }
+                    if (ws != null) {
+                        subscribePusherChannels(ws)
+                    }
+                    return
+                }
+                "pusher:ping" -> {
+                    ws?.write("""{"event":"pusher:pong","data":{}}""")
+                    return
+                }
+                "pusher:pong", "pusher_internal:subscription_succeeded" -> return
+            }
+
+            val dataElement = root["data"] ?: return
+            val payloadObj: JsonObject = when (dataElement) {
+                is JsonObject -> dataElement
+                else -> runCatching {
+                    json.parseToJsonElement(dataElement.jsonPrimitive.content).jsonObject
+                }.getOrNull() ?: return
+            }
+
+            when {
+                pusherEvent.contains("MessageDeleted", ignoreCase = true) -> {
+                    val deletedId = (payloadObj["message"] as? JsonObject)?.get("id")?.jsonPrimitive?.contentOrNull
+                        ?: payloadObj["id"]?.jsonPrimitive?.contentOrNull
+                    if (!deletedId.isNullOrBlank()) {
+                        listener.onMessageDeleted(deletedId)
+                    }
+                }
+                pusherEvent.contains("ChatMessage", ignoreCase = true) || payloadObj.containsKey("sender") -> {
+                    val parsed = parseChatMessageJsonObject(payloadObj) ?: return
+                    listener.onChatMessage(toChatMessage(parsed))
+                }
+            }
+            return
+        }
+
+        // 2. Legacy Centrifugo fallback frames (kept for compatibility)
         if (root.containsKey("connect")) {
             if (!connectEmitted) {
                 connectEmitted = true
                 listener.onConnect()
             }
             if (ws != null) {
-                subscribeChannels(ws)
+                subscribePusherChannels(ws)
             }
             return
         }
 
-        // Push publication frame
         val push = root["push"] as? JsonObject ?: return
         val pub = push["pub"] as? JsonObject ?: return
         val dataElement = pub["data"] ?: return
@@ -214,7 +247,6 @@ class KickCentrifugoChatWebSocket(
             ?: push["channel"]?.jsonPrimitive?.contentOrNull
             ?: ""
 
-        // Extract inner payload (either nested `data` JSON string/object, or direct message fields)
         val payloadObj: JsonObject = when (val inner = dataObj["data"]) {
             is JsonObject -> inner
             null -> dataObj

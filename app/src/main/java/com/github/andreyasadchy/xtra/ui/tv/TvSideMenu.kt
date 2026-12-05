@@ -320,7 +320,7 @@ fun TvSideMenu(state: TvMenuState, onClick: (Int) -> Unit) {
     val nowPlayingOpenRequester = remember { FocusRequester() }
     val nowPlayingCloseRequester = remember { FocusRequester() }
     val platformSwitcherRequester = remember { FocusRequester() }
-    val showPlatformSwitcher = com.github.andreyasadchy.xtra.platform.PlatformState.composeKickEnabled
+    val showPlatformSwitcher = false
     val platformSwitcherAt = if (account != null) 1 else 0
     androidx.compose.runtime.SideEffect {
         state.nowPlayingCloseFocusRequester = if (playing != null && !collapsed) nowPlayingCloseRequester else null

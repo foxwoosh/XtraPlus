@@ -495,6 +495,7 @@ object TvResumeHistory {
         val type: String?,
         val updatedAtMs: Long = 0L,
         val subOnly: Boolean = false,
+        val platform: com.github.andreyasadchy.xtra.platform.Platform = com.github.andreyasadchy.xtra.platform.Platform.TWITCH,
     )
 
     private fun prefs(context: Context) =
@@ -525,6 +526,7 @@ object TvResumeHistory {
                     type = item.optString("type").ifBlank { null },
                     updatedAtMs = item.optLong("updatedAt", 0L),
                     subOnly = item.optBoolean("subOnly", false),
+                    platform = com.github.andreyasadchy.xtra.platform.Platform.fromWire(item.optString("platform", "twitch")),
                 )
             }
         }
@@ -535,9 +537,9 @@ object TvResumeHistory {
     fun save(context: Context, item: Item) {
         val durationMs = (item.durationSeconds ?: 0) * 1000L
         val existingList = list(context)
-        val existingSubOnly = existingList.firstOrNull { it.id == item.id }?.subOnly == true
+        val existingSubOnly = existingList.firstOrNull { it.id == item.id && it.platform == item.platform }?.subOnly == true
         val resolvedSubOnly = item.subOnly || existingSubOnly || knownSubOnlyIds.contains(item.id)
-        val others = existingList.filter { it.id != item.id }
+        val others = existingList.filter { !(it.id == item.id && it.platform == item.platform) }
         val finished = durationMs > 0 && item.positionMs > durationMs - 60_000L
         val started = item.positionMs >= 30_000L
         val stamped = if (item.updatedAtMs > 0L && item.subOnly == resolvedSubOnly) item else Item(
@@ -556,6 +558,7 @@ object TvResumeHistory {
             type = item.type,
             updatedAtMs = if (item.updatedAtMs > 0L) item.updatedAtMs else System.currentTimeMillis(),
             subOnly = resolvedSubOnly,
+            platform = item.platform,
         )
         val items = if (!finished && started) listOf(stamped) + others else others
         write(context, items.take(MAX))
@@ -569,6 +572,7 @@ object TvResumeHistory {
             val a = existing[idx]
             val b = capped[idx]
             a.id == b.id &&
+                a.platform == b.platform &&
                 a.positionMs == b.positionMs &&
                 a.title == b.title &&
                 a.thumbnail == b.thumbnail &&
@@ -604,6 +608,9 @@ object TvResumeHistory {
                 put("type", item.type ?: "")
                 put("updatedAt", item.updatedAtMs)
                 if (item.subOnly) put("subOnly", true)
+                if (item.platform != com.github.andreyasadchy.xtra.platform.Platform.TWITCH) {
+                    put("platform", item.platform.wire)
+                }
             })
         }
         prefs(context).edit { putString(ITEMS, array.toString()) }

@@ -3360,6 +3360,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private suspend fun isOffline(stream: Stream): Boolean {
+        if (stream.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) {
+            val slug = stream.channelLogin?.takeIf { it.isNotBlank() } ?: return false
+            val info = runCatching {
+                (application as XtraApp).xtraModule.kickRepository.getChannel(slug, forceRefresh = true)
+            }.getOrNull() ?: return false
+            return !info.isLive
+        }
         val id = stream.channelId ?: return false
         return loadLiveStreams(listOf(id))?.let { !it.containsKey(id) } ?: false
     }

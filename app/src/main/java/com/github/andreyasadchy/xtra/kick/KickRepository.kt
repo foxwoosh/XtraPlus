@@ -9,6 +9,8 @@ import com.github.andreyasadchy.xtra.model.ui.User
 import com.github.andreyasadchy.xtra.model.ui.Video
 import com.github.andreyasadchy.xtra.platform.Platform
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -83,43 +85,83 @@ class KickRepository(
         languageCode: String? = null,
         sort: String = "desc",
     ): PageResult<Stream> = withContext(Dispatchers.IO) {
-        val params = LinkedHashMap<String, String>()
-        params["page"] = page.coerceAtLeast(1).toString()
-        params["limit"] = limit.coerceIn(1, 50).toString()
-        params["sort"] = if (sort.equals("asc", ignoreCase = true)) "asc" else "desc"
-        if (!categorySlug.isNullOrBlank()) {
-            params["subcategory"] = categorySlug.trim()
-        }
-        val kickLang = KickApiHelper.toKickLanguageQuery(languageCode)
-        if (!kickLang.isNullOrBlank()) {
-            params["language"] = kickLang
-        }
-        val query = params.entries.joinToString("&", "?") { "${it.key}=${enc(it.value)}" }
+        val targetLang = KickApiHelper.normalizeLanguageCode(languageCode)
+        val isAsc = sort.equals("asc", ignoreCase = true)
+        val isRecent = sort.equals("recent", ignoreCase = true)
+        val kickLangName = KickApiHelper.toKickLanguageQuery(targetLang)
+        val localePath = targetLang?.takeIf { it.length == 2 } ?: "en"
 
-        // Primary browse endpoint (`kick.com/stream/livestreams/en`)
-        val primaryResult = runCatching {
-            val raw = http.get("https://kick.com/stream/livestreams/en$query")
-            val dto = json.decodeFromString<KickLivestreamsResponseDto>(raw)
-            val streams = dto.data.mapNotNull { it.toUiStream() }
-            val next = if (!dto.nextPageUrl.isNullOrBlank() && streams.isNotEmpty()) page + 1 else null
-            PageResult(streams, nextPage = next)
-        }.getOrNull()
+        suspend fun fetchPrimaryPage(p: Int): PageResult<Stream>? {
+            val params = LinkedHashMap<String, String>()
+            params["page"] = p.coerceAtLeast(1).toString()
+            params["limit"] = limit.coerceIn(1, 50).toString()
+            params["sort"] = if (isAsc) "asc" else "desc"
+            if (!categorySlug.isNullOrBlank()) {
+                params["subcategory"] = categorySlug.trim()
+            }
+            if (!kickLangName.isNullOrBlank()) {
+                params["language"] = kickLangName
+                params["strict"] = "true"
+            }
+            val query = params.entries.joinToString("&", "?") { "${it.key}=${enc(it.value)}" }
+            return runCatching {
+                val raw = http.get("https://kick.com/stream/livestreams/$localePath$query")
+                val dto = json.decodeFromString<KickLivestreamsResponseDto>(raw)
+                val streams = dto.data.mapNotNull { it.toUiStream() }
+                val next = if (!dto.nextPageUrl.isNullOrBlank() && streams.isNotEmpty()) p + 1 else null
+                PageResult(streams, nextPage = next)
+            }.getOrNull()
+        }
 
-        if (primaryResult != null && (primaryResult.items.isNotEmpty() || page > 1)) {
-            return@withContext primaryResult
+        fun matchesLanguage(stream: Stream): Boolean {
+            if (targetLang == null) return true
+            return stream.language.equals(targetLang, ignoreCase = true)
+        }
+
+        fun applySort(items: List<Stream>): List<Stream> = when {
+            isRecent -> items.sortedByDescending { it.createdAt ?: "" }
+            isAsc -> items.sortedBy { it.viewerCount ?: 0 }
+            else -> items
+        }
+
+        // Primary browse endpoint (`kick.com/stream/livestreams/{locale}`)
+        val collected = LinkedHashMap<String, Stream>()
+        var currentPage = page.coerceAtLeast(1)
+        var nextPage: Int? = null
+        val maxScanPages = if (targetLang != null) 4 else 1
+        var scanned = 0
+        while (scanned < maxScanPages) {
+            scanned++
+            val res = fetchPrimaryPage(currentPage) ?: break
+            nextPage = res.nextPage
+            for (s in res.items) {
+                if (matchesLanguage(s)) {
+                    collected.putIfAbsent(s.uniqueKey, s)
+                }
+            }
+            if (collected.size >= limit || nextPage == null) break
+            currentPage = nextPage
+        }
+
+        if (collected.isNotEmpty() || (targetLang == null && page > 1)) {
+            return@withContext PageResult(applySort(collected.values.toList()), nextPage = nextPage)
         }
 
         // Fallback to web.kick.com/api/v1/livestreams
         val fallbackParams = LinkedHashMap<String, String>()
         fallbackParams["limit"] = limit.coerceIn(1, 50).toString()
-        fallbackParams["sort"] = if (sort.equals("asc", ignoreCase = true)) "viewer_count_asc" else "viewer_count_desc"
+        fallbackParams["sort"] = if (isAsc) "viewer_count_asc" else "viewer_count_desc"
         if (!categorySlug.isNullOrBlank()) fallbackParams["category"] = categorySlug.trim()
-        if (!languageCode.isNullOrBlank()) fallbackParams["language"] = languageCode.trim().lowercase()
+        if (!targetLang.isNullOrBlank()) fallbackParams["language"] = targetLang
         val fallbackQuery = fallbackParams.entries.joinToString("&", "?") { "${it.key}=${enc(it.value)}" }
-        val raw = http.get("https://web.kick.com/api/v1/livestreams$fallbackQuery")
-        val dto = json.decodeFromString<KickWebLivestreamsResponseDto>(raw)
-        val items = dto.data?.livestreams.orEmpty().mapNotNull { it.toUiStream() }
-        PageResult(items, nextPage = null, nextCursor = dto.data?.nextCursor)
+        val raw = runCatching { http.get("https://web.kick.com/api/v1/livestreams$fallbackQuery") }.getOrNull()
+            ?: return@withContext PageResult(emptyList(), nextPage = null)
+        val dto = runCatching { json.decodeFromString<KickWebLivestreamsResponseDto>(raw) }.getOrNull()
+            ?: return@withContext PageResult(emptyList(), nextPage = null)
+        val items = dto.data?.livestreams.orEmpty()
+            .mapNotNull { it.toUiStream() }
+            .filter(::matchesLanguage)
+        PageResult(applySort(items), nextPage = null, nextCursor = dto.data?.nextCursor)
     }
 
     // =========================================================================
@@ -405,17 +447,18 @@ class KickRepository(
             if (dto.channels.isEmpty()) break
             for (ch in dto.channels) {
                 val slug = ch.channelSlug?.takeIf { it.isNotBlank() } ?: continue
+                val liveNow = ch.isLive == true
                 results.add(
                     User(
                         id = (ch.channelId ?: ch.id)?.toString(),
                         login = slug,
                         name = ch.userUsername ?: slug,
                         profileImageURL = ch.profilePicture,
-                        isLive = ch.isLive == true,
+                        isLive = liveNow,
                         accountFollow = true,
-                        liveGame = ch.categoryName,
-                        liveViewers = ch.viewerCount,
-                        broadcastTitle = ch.sessionTitle,
+                        liveGame = if (liveNow) ch.categoryName else null,
+                        liveViewers = if (liveNow) ch.viewerCount else null,
+                        broadcastTitle = if (liveNow) ch.sessionTitle else null,
                         platform = Platform.KICK,
                     )
                 )
@@ -466,6 +509,30 @@ class KickRepository(
         }
 
         resultMap.values.sortedByDescending { it.viewerCount ?: 0 }
+    }
+
+    suspend fun getFollowedVideos(localFollowLogins: List<String> = emptyList()): List<Video> = withContext(Dispatchers.IO) {
+        val slugs = LinkedHashSet<String>()
+        if (authManager.isLoggedIn(context)) {
+            runCatching { getFollowedChannels() }.getOrDefault(emptyList()).forEach { u ->
+                u.login?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }?.let { slugs.add(it) }
+            }
+        }
+        for (login in localFollowLogins) {
+            login.trim().lowercase().takeIf { it.isNotEmpty() }?.let { slugs.add(it) }
+        }
+        if (slugs.isEmpty()) return@withContext emptyList()
+
+        val videos = coroutineScope {
+            slugs.take(15).map { slug ->
+                async {
+                    runCatching { getChannelVideos(slug).take(5) }.getOrDefault(emptyList())
+                }
+            }.flatMap { it.await() }
+        }
+        videos
+            .distinctBy { it.uniqueKey }
+            .sortedByDescending { it.createdAt ?: "" }
     }
 
     suspend fun followChannel(slug: String): Boolean = withContext(Dispatchers.IO) {

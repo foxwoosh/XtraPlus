@@ -113,11 +113,17 @@ class GameStreamsViewModel(
         if (!hasKick) return createTwitchSource()
 
         val kickRepo = (applicationContext.applicationContext as XtraApp).xtraModule.kickRepository
+        val kickSort = when (sort) {
+            StreamsSortDialog.SORT_VIEWERS_ASC -> "asc"
+            StreamsSortDialog.RECENT -> "recent"
+            else -> "desc"
+        }
         val kickSource = com.github.andreyasadchy.xtra.repository.datasource.KickStreamsDataSource(
             kickRepository = kickRepo,
             categorySlug = kickSlug,
             languageCode = languages.firstOrNull(),
             ascending = sort == StreamsSortDialog.SORT_VIEWERS_ASC,
+            sort = kickSort,
         )
         if (isKickOnly) return kickSource
 

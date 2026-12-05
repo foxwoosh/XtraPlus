@@ -105,4 +105,44 @@ class KickParsingTest {
         assertTrue(dto.livestream?.isLive == true)
         assertEquals(48000, dto.livestream?.bestViewers())
     }
+
+    @Test
+    fun parsesPusherKickChatMessageFrame() = kotlinx.coroutines.runBlocking {
+        var connected = false
+        val received = mutableListOf<com.github.andreyasadchy.xtra.model.chat.ChatMessage>()
+        val client = KickCentrifugoChatWebSocket(
+            chatroomId = "4321",
+            channelId = "1234",
+            json = json,
+            listener = object : KickCentrifugoChatWebSocket.Listener {
+                override suspend fun onConnect() {
+                    connected = true
+                }
+
+                override suspend fun onChatMessage(message: com.github.andreyasadchy.xtra.model.chat.ChatMessage) {
+                    received.add(message)
+                }
+            },
+        )
+        client.handleFrame(null, """{"event":"pusher:connection_established","data":"{\"socket_id\":\"1.2\"}"}""")
+        assertTrue(connected)
+
+        val pusherFrame = """{"event":"App\\Events\\ChatMessageEvent","channel":"chatrooms.4321.v2","data":"{\"id\":\"p-1\",\"chatroom_id\":4321,\"content\":\"Yo Kick!\",\"sender\":{\"id\":9,\"username\":\"Tester\",\"slug\":\"tester\",\"identity\":{\"color\":\"#53FC18\",\"badges\":[]}}}"}"""
+        client.handleFrame(null, pusherFrame)
+        assertEquals(1, received.size)
+        assertEquals("Tester", received[0].userName)
+        assertEquals("Yo Kick!", received[0].message)
+    }
+
+    @Test
+    fun thumbnailDtoHandlesResponsiveAndSrcsetCleanly() {
+        val thumb1 = KickThumbnailDto(responsive = "https://images.kick.com/video_thumbnails/1/720.webp")
+        assertEquals("https://images.kick.com/video_thumbnails/1/720.webp", thumb1.bestUrl())
+        val thumb2 = KickThumbnailDto(srcset = "https://images.kick.com/video_thumbnails/2/1080.webp 1920w, https://images.kick.com/video_thumbnails/2/720.webp 1280w")
+        assertEquals("https://images.kick.com/video_thumbnails/2/1080.webp", thumb2.bestUrl())
+
+        assertEquals("just-chatting", com.github.andreyasadchy.xtra.platform.PlatformMerge.kickCategorySlugFor("Just Chatting", "just-chatting"))
+        assertEquals("grand-theft-auto-v", com.github.andreyasadchy.xtra.platform.PlatformMerge.kickCategorySlugFor("GTA V", null))
+        assertEquals("slots", com.github.andreyasadchy.xtra.platform.PlatformMerge.kickCategorySlugFor("Slots & Casino", null))
+    }
 }

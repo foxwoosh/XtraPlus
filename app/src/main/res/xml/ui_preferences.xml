@@ -11,17 +11,18 @@
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
-    <SwitchPreferenceCompat
-        android:defaultValue="true"
-        android:key="kick_enabled"
-        android:summary="@string/kick_enabled_summary"
-        android:title="@string/kick_enabled_title"
+    <ListPreference
+        android:defaultValue="twitch"
+        android:entries="@array/platformEntries"
+        android:entryValues="@array/platformValues"
+        android:key="active_platform"
+        android:summary="%s"
+        android:title="@string/platform_selector_title"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <SwitchPreferenceCompat
         android:defaultValue="true"
-        android:dependency="kick_enabled"
         android:key="kick_auto_green_theme"
         android:summary="@string/kick_auto_green_theme_summary"
         android:title="@string/kick_auto_green_theme_title"
@@ -29,7 +30,6 @@
         app:singleLineTitle="false" />
 
     <Preference
-        android:dependency="kick_enabled"
         android:key="kick_account"
         android:persistent="false"
         android:summary="@string/kick_account_summary_signed_out"

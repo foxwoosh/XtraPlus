@@ -283,12 +283,7 @@ class StreamsAdapter(
                     if (item.viewerCount != null) {
                         viewers.visibility = View.VISIBLE
                         val count = item.viewerCount ?: 0
-                        val formatted = TwitchApiHelper.formatCount(count, context.prefs().getBoolean(C.UI_TRUNCATE_VIEW_COUNT, true))
-                        viewers.text = if (!isTv) {
-                            formatted
-                        } else {
-                            context.resources.getQuantityString(R.plurals.viewers, count, formatted)
-                        }
+                        viewers.text = TwitchApiHelper.formatCount(count, context.prefs().getBoolean(C.UI_TRUNCATE_VIEW_COUNT, true))
                     } else {
                         viewers.visibility = View.GONE
                     }

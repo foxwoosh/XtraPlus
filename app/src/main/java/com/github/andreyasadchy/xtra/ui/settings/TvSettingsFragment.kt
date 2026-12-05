@@ -2759,11 +2759,6 @@ class TvSettingsFragment : Fragment() {
                         context.prefs().edit { putBoolean(key, next) }
                         requireActivity().recreate()
                     }
-                    C.KICK_ENABLED -> {
-                        com.github.andreyasadchy.xtra.platform.PlatformState.setKickEnabled(context, next)
-                        (activity as? MainActivity)?.refreshTvNavigationUi()
-                        (activity as? MainActivity)?.refreshTvAmbientColor()
-                    }
                     C.KICK_AUTO_GREEN_THEME -> {
                         com.github.andreyasadchy.xtra.platform.PlatformState.setKickAutoGreenTheme(context, next)
                         (activity as? MainActivity)?.refreshTvAmbientColor()
@@ -2817,6 +2812,13 @@ class TvSettingsFragment : Fragment() {
                         AppCompatDelegate.setApplicationLocales(
                             LocaleListCompat.forLanguageTags(if (chosen == "auto") null else chosen)
                         )
+                    } else if (key == C.ACTIVE_PLATFORM) {
+                        com.github.andreyasadchy.xtra.platform.PlatformState.setPlatform(
+                            context,
+                            com.github.andreyasadchy.xtra.platform.PlatformFilter.fromWire(chosen),
+                        )
+                        (activity as? MainActivity)?.refreshTvAmbientColor()
+                        (activity as? MainActivity)?.refreshTvNavigationUi()
                     } else if (key == C.TV_RECENT_CHANNELS_FILTER) {
                         com.github.andreyasadchy.xtra.ui.tv.TvRecentChannels.setFilterMode(context, chosen)
                     } else if (key == C.PLAYER_BUFFER_PRESET) {

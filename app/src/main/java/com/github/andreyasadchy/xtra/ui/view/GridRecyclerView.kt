@@ -656,13 +656,18 @@ class GridRecyclerView : RecyclerView {
             val streamsAdapter = adapter as? StreamsAdapter
             if (streamsAdapter != null) {
                 val position = getChildAdapterPosition(child)
-                val channelLogin = if (position != NO_POSITION && position < streamsAdapter.itemCount) {
-                    streamsAdapter.peek(position)?.channelLogin
+                val stream = if (position != NO_POSITION && position < streamsAdapter.itemCount) {
+                    streamsAdapter.peek(position)
                 } else null
-                (preview ?: TvStreamPreview(this, onCard = { card ->
+                val previewer = (preview ?: TvStreamPreview(this, onCard = { card ->
                     // the card of the preview grows, the others move
                     featureLayoutManager?.takeIf { usesFeatureLayout }?.feature(card?.let { getChildAdapterPosition(it) } ?: NO_POSITION)
-                }).also { preview = it }).schedule(child, channelLogin)
+                }).also { preview = it })
+                if (stream != null) {
+                    previewer.schedule(child, stream)
+                } else {
+                    previewer.schedule(child, null as String?)
+                }
             }
         }
     }

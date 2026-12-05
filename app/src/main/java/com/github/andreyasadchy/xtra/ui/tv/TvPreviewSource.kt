@@ -111,7 +111,23 @@ object TvPreviewSource {
                 /* bufferForPlaybackAfterRebufferMs = */ 600,
             )
             .build()
-        val dataSourceFactory = OkHttpDataSource.Factory(app.xtraModule.okHttpClient.value, null, null, null, null) { false }
+        val previewClient = app.xtraModule.okHttpClient.value.newBuilder()
+            .addInterceptor { chain ->
+                val req = chain.request()
+                val host = req.url.host
+                val updated = if (host.endsWith("kick.com", ignoreCase = true) || host.contains("live-video.net", ignoreCase = true) && req.header("Origin") == "https://kick.com") {
+                    req.newBuilder()
+                        .header("User-Agent", com.github.andreyasadchy.xtra.kick.KickHttpClient.USER_AGENT)
+                        .header("Referer", "https://kick.com/")
+                        .header("Origin", "https://kick.com")
+                        .build()
+                } else {
+                    req
+                }
+                chain.proceed(updated)
+            }
+            .build()
+        val dataSourceFactory = OkHttpDataSource.Factory(previewClient, null, null, null, null) { false }
         val mediaSourceFactory = HlsMediaSource.Factory(dataSourceFactory)
             .setAllowChunklessPreparation(true)
         return ExoPlayer.Builder(context, renderersFactory)
