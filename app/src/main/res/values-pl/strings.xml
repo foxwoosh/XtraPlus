@@ -1583,7 +1583,7 @@
     <string name="tv_buffer_reset_done">Ustawienia bufora przywrócono do domyślnych</string>
     <string name="platform_twitch">Twitch</string>
     <string name="platform_kick">Kick</string>
-    <string name="platform_all">Wszystkie</string>
+    <string name="platform_all">Obie</string>
     <string name="kick_enabled_title">Pokaż Kick</string>
     <string name="kick_enabled_summary">Dodaje Kick obok Twitcha z szybkim przełącznikiem (Twitch, Kick, Wszystkie)</string>
     <string name="kick_auto_green_theme_title">Automatyczny zielony motyw Kick</string>

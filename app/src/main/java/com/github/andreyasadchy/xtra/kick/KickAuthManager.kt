@@ -91,22 +91,50 @@ class KickAuthManager {
             remove(C.KICK_USER_LOGIN)
             remove(C.KICK_USER_AVATAR)
         }
-        // Only clear Kick cookies in WebView (never touch Twitch cookies)
+        clearKickWebCookies()
+        _account.value = null
+    }
+
+    /**
+     * Clears only Kick cookies (both host-only and `.kick.com` wildcard Secure cookies) and Kick WebStorage.
+     * Never calls `removeAllCookies()`, so Twitch WebView sessions stay 100% untouched.
+     */
+    fun clearKickWebCookies() {
         runCatching {
             val cm = CookieManager.getInstance()
-            val kickDomains = listOf("https://kick.com", "https://web.kick.com", "https://id.kick.com")
+            val kickDomains = listOf(
+                "https://kick.com",
+                "https://www.kick.com",
+                "https://web.kick.com",
+                "https://id.kick.com",
+            )
+            val knownCookieNames = mutableSetOf(
+                "session_token",
+                "kick_session",
+                "XSRF-TOKEN",
+                "remember_web",
+                "__cf_bm",
+            )
             for (domain in kickDomains) {
                 val existing = cm.getCookie(domain) ?: continue
                 existing.split(';').forEach { part ->
                     val name = part.substringBefore('=').trim()
-                    if (name.isNotEmpty()) {
-                        cm.setCookie(domain, "$name=; Max-Age=0; path=/")
-                    }
+                    if (name.isNotEmpty()) knownCookieNames.add(name)
+                }
+            }
+            val epoch = "Thu, 01 Jan 1970 00:00:00 GMT"
+            for (domain in kickDomains) {
+                for (name in knownCookieNames) {
+                    cm.setCookie(domain, "$name=; Expires=$epoch; Max-Age=0; Path=/")
+                    cm.setCookie(domain, "$name=; Expires=$epoch; Max-Age=0; Path=/; Secure")
+                    cm.setCookie(domain, "$name=; Domain=.kick.com; Expires=$epoch; Max-Age=0; Path=/")
+                    cm.setCookie(domain, "$name=; Domain=.kick.com; Expires=$epoch; Max-Age=0; Path=/; Secure")
                 }
             }
             cm.flush()
+            android.webkit.WebStorage.getInstance().deleteOrigin("https://kick.com")
+            android.webkit.WebStorage.getInstance().deleteOrigin("https://id.kick.com")
         }
-        _account.value = null
     }
 
     companion object {

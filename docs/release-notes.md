@@ -1,13 +1,13 @@
 # XtraPlus 1.5.0
 
 ### New Feature — Kick Support (Android TV & Mobile)
-- **Clean Platform Selector (Twitch / Kick / All)**:
-  - Choose **Twitch**, **Kick**, or **All** (merged feeds) directly in **Settings → Interface** on both Android TV and Mobile.
+- **Clean Platform Selector (Twitch / Kick / Both)**:
+  - Choose **Twitch**, **Kick**, or **Both** (merged feeds sorted globally by viewer count) directly in **Settings → Interface** on both Android TV and Mobile.
   - Defaults to **Twitch** on launch for a 100% familiar interface with zero Kick requests until you switch.
 - **Official Platform Logos & Merged Categories**:
-  - In **All** mode, stream, channel, and VOD cards display the official Twitch or Kick logo, and shared categories (*Just Chatting*, *GTA V*, *Valorant*, etc.) merge cleanly with both logos side by side.
+  - In **Both** mode, stream, channel, VOD, *Continue watching*, and *Recently watched* cards display the official Twitch or Kick logo, and shared categories (*Just Chatting*, *GTA V*, *Valorant*, etc.) merge cleanly with both logos side by side.
 - **Kick Live Streams, TV Previews, VODs, Clips, Chat & Account**:
-  - Watch Kick live streams, live TV card previews, VODs, and clips directly in ExoPlayer, read and send real-time Kick chat (with native Kick and 7TV emotes), and sign in with an isolated Kick account (on Mobile via the Accounts sheet or Settings, and on Android TV via direct login with virtual D-pad cursor or phone QR code).
+  - Watch Kick live streams, live TV card previews, VODs, and clips directly in ExoPlayer, read and send real-time Kick chat (with native Kick and 7TV emotes), and sign in with an isolated Kick account (on Mobile via the Accounts sheet or Settings, and on Android TV via direct Kick login with virtual D-pad cursor).
 - **Automatic Kick Green Theme**:
   - Automatically transitions the accent color to Kick green when browsing Kick (can be disabled in Interface settings).
 

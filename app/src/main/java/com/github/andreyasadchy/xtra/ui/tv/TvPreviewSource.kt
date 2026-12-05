@@ -111,23 +111,7 @@ object TvPreviewSource {
                 /* bufferForPlaybackAfterRebufferMs = */ 600,
             )
             .build()
-        val previewClient = app.xtraModule.okHttpClient.value.newBuilder()
-            .addInterceptor { chain ->
-                val req = chain.request()
-                val host = req.url.host
-                val updated = if (host.endsWith("kick.com", ignoreCase = true) || host.contains("live-video.net", ignoreCase = true) && req.header("Origin") == "https://kick.com") {
-                    req.newBuilder()
-                        .header("User-Agent", com.github.andreyasadchy.xtra.kick.KickHttpClient.USER_AGENT)
-                        .header("Referer", "https://kick.com/")
-                        .header("Origin", "https://kick.com")
-                        .build()
-                } else {
-                    req
-                }
-                chain.proceed(updated)
-            }
-            .build()
-        val dataSourceFactory = OkHttpDataSource.Factory(previewClient, null, null, null, null) { false }
+        val dataSourceFactory = OkHttpDataSource.Factory(app.xtraModule.okHttpClient.value, null, null, null, null) { false }
         val mediaSourceFactory = HlsMediaSource.Factory(dataSourceFactory)
             .setAllowChunklessPreparation(true)
         return ExoPlayer.Builder(context, renderersFactory)
@@ -142,6 +126,35 @@ object TvPreviewSource {
                     .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, !wantSound)
                     .build()
             }
+    }
+
+    /**
+     * Dedicated HLS MediaSource for Kick live card previews.
+     * Unconditionally sends Kick's browser headers on both kick.com and Amazon IVS
+     * (`*.playback.live-video.net`) playlist/segment requests without affecting Twitch previews.
+     */
+    @OptIn(UnstableApi::class)
+    fun createKickMediaSource(context: Context, url: String): HlsMediaSource {
+        val app = context.applicationContext as XtraApp
+        val kickClient = app.xtraModule.okHttpClient.value.newBuilder()
+            .addInterceptor { chain ->
+                val req = chain.request().newBuilder()
+                    .header("User-Agent", com.github.andreyasadchy.xtra.kick.KickHttpClient.USER_AGENT)
+                    .header("Referer", "https://kick.com/")
+                    .header("Origin", "https://kick.com")
+                    .build()
+                chain.proceed(req)
+            }
+            .build()
+        val dataSourceFactory = OkHttpDataSource.Factory(kickClient, null, null, null, null) { false }
+        return HlsMediaSource.Factory(dataSourceFactory)
+            .setAllowChunklessPreparation(true)
+            .createMediaSource(
+                androidx.media3.common.MediaItem.Builder()
+                    .setUri(url)
+                    .setMimeType(androidx.media3.common.MimeTypes.APPLICATION_M3U8)
+                    .build()
+            )
     }
 
     fun hasSound(context: Context) = context.prefs().getBoolean(C.UI_TV_PREVIEW_SOUND, false)

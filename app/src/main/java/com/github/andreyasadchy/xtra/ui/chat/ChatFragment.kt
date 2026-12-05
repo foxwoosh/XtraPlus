@@ -1727,12 +1727,14 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
     }
 
     override fun onViewProfileClicked(id: String?, login: String?, name: String?, channelImage: String?) {
+        val currentPlatform = viewModel.currentPlatform
         findNavController().navigate(
             ChannelPagerFragmentDirections.actionGlobalChannelPagerFragment(
                 channelId = id,
                 channelLogin = login,
                 channelName = name,
-                channelImage = channelImage
+                channelImage = channelImage,
+                platform = currentPlatform.wire,
             )
         )
         (parentFragment as? PlayerFragment)?.minimize()

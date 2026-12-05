@@ -104,6 +104,7 @@ class FollowedChannelsAdapter(
                                 channelLogin = item.login,
                                 channelName = item.name,
                                 channelImage = item.profileImage,
+                                platform = item.platform.wire,
                             )
                         )
                     }
@@ -117,6 +118,7 @@ class FollowedChannelsAdapter(
                                     channelName = item.name,
                                     channelImageURL = item.profileImageURL,
                                     gameName = item.liveGame,
+                                    platform = item.platform,
                                 )
                             )
                             true

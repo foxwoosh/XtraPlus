@@ -56,6 +56,7 @@ class ChannelSearchAdapter(
                                 channelLogin = item.login,
                                 channelName = item.name,
                                 channelImage = item.profileImage,
+                                platform = item.platform.wire,
                             )
                         )
                     }

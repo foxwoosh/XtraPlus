@@ -17,11 +17,12 @@ data class KickThumbnailDto(
     val srcset: String? = null,
 ) {
     fun bestUrl(): String? {
-        val candidate = url?.takeIf { it.isNotBlank() }
-            ?: src?.takeIf { it.isNotBlank() }
-            ?: responsive?.takeIf { it.isNotBlank() }
-            ?: srcset?.substringBefore(',')?.trim()?.substringBefore(' ')?.trim()?.takeIf { it.isNotBlank() }
-        return candidate?.trim()?.trimEnd(',')?.takeIf { it.startsWith("http") }
+        fun cleanFirst(raw: String?): String? =
+            raw?.substringBefore(',')?.trim()?.substringBefore(' ')?.trim()?.trimEnd(',')?.takeIf { it.startsWith("http") }
+        return cleanFirst(url)
+            ?: cleanFirst(src)
+            ?: cleanFirst(responsive)
+            ?: cleanFirst(srcset)
     }
 }
 

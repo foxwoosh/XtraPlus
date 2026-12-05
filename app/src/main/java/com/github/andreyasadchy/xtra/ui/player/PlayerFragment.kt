@@ -1178,6 +1178,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                                 channelId = playbackService?.channelId,
                                 channelLogin = playbackService?.channelLogin,
                                 channelName = playbackService?.channelName,
+                                platform = (playbackService?.platform ?: com.github.andreyasadchy.xtra.platform.Platform.TWITCH).wire,
                             )
                         )
                         leaveForBrowsing()
@@ -6933,6 +6934,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                             channelId = playbackService?.channelId ?: stream.channelId,
                             channelLogin = playbackService?.channelLogin ?: stream.channelLogin,
                             channelName = playbackService?.channelName ?: stream.channelName,
+                            platform = (playbackService?.platform ?: stream.platform).wire,
                         )
                     )
                     leaveForBrowsing()

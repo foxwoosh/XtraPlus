@@ -1583,7 +1583,7 @@
     <string name="tv_buffer_reset_done">バッファー設定をデフォルトにリセットしました</string>
     <string name="platform_twitch">Twitch</string>
     <string name="platform_kick">Kick</string>
-    <string name="platform_all">すべて</string>
+    <string name="platform_all">両方</string>
     <string name="kick_enabled_title">Kick を表示</string>
     <string name="kick_enabled_summary">Twitch と並べて Kick を素早く切り替えられるようにします（Twitch / Kick / すべて）</string>
     <string name="kick_auto_green_theme_title">Kick グリーンテーマを自動適用</string>

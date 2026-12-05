@@ -220,33 +220,14 @@ class KickRepository(
         if (normalized.isEmpty()) return@withContext emptyList()
         val channelInfo = runCatching { getChannel(normalized) }.getOrNull()
         val raw = http.get("https://kick.com/api/v2/channels/${enc(normalized)}/videos")
-        val list = json.decodeFromString<List<KickChannelVideoDto>>(raw)
-        list.mapNotNull { dto ->
-            val uuid = dto.video?.uuid?.takeIf { it.isNotBlank() } ?: dto.id?.toString() ?: return@mapNotNull null
-            val cat = dto.categories?.firstOrNull()
-            val durationSec = dto.duration?.let { d ->
-                // Kick sometimes returns duration in milliseconds
-                if (d > 86_400L * 10L) (d / 1000L).toInt() else d.toInt()
-            }
-            Video(
-                id = uuid,
-                channelId = channelInfo?.channelId,
-                channelLogin = normalized,
-                channelName = channelInfo?.username ?: normalized,
-                channelImageURL = channelInfo?.avatarUrl,
-                gameId = cat?.id?.toString(),
-                gameSlug = cat?.slug,
-                gameName = cat?.name,
-                title = dto.sessionTitle,
-                thumbnailURL = dto.thumbnail?.bestUrl(),
-                createdAt = KickApiHelper.normalizeTimestamp(dto.createdAt ?: dto.startTime),
-                viewCount = dto.views ?: dto.video?.views,
-                durationSeconds = durationSec,
-                type = "archive",
-                platform = Platform.KICK,
-                kickPlaybackUrl = dto.source?.takeIf { it.isNotBlank() },
-            )
-        }
+        parseChannelVideosJson(
+            raw = raw,
+            slug = normalized,
+            channelId = channelInfo?.channelId,
+            channelName = channelInfo?.username,
+            channelAvatar = channelInfo?.avatarUrl,
+            json = json,
+        )
     }
 
     suspend fun getVodPlaybackUrl(videoUuid: String): String? = withContext(Dispatchers.IO) {
@@ -524,9 +505,9 @@ class KickRepository(
         if (slugs.isEmpty()) return@withContext emptyList()
 
         val videos = coroutineScope {
-            slugs.take(15).map { slug ->
+            slugs.take(20).map { slug ->
                 async {
-                    runCatching { getChannelVideos(slug).take(5) }.getOrDefault(emptyList())
+                    runCatching { getChannelVideos(slug).take(8) }.getOrDefault(emptyList())
                 }
             }.flatMap { it.await() }
         }
@@ -838,3 +819,104 @@ fun parseChatMessageJsonObject(obj: JsonObject): KickParsedChatMessage? {
         replyContent = origMsg?.get("content")?.jsonPrimitive?.contentOrNull,
     )
 }
+
+private fun extractKickThumbnailUrl(el: kotlinx.serialization.json.JsonElement?): String? {
+    fun cleanFirst(raw: String?): String? =
+        raw?.substringBefore(',')?.trim()?.substringBefore(' ')?.trim()?.trimEnd(',')?.takeIf { it.startsWith("http") }
+
+    return when (el) {
+        is JsonPrimitive -> cleanFirst(el.contentOrNull)
+        is JsonObject -> {
+            cleanFirst(el["url"]?.jsonPrimitive?.contentOrNull)
+                ?: cleanFirst(el["src"]?.jsonPrimitive?.contentOrNull)
+                ?: cleanFirst(el["responsive"]?.jsonPrimitive?.contentOrNull)
+                ?: cleanFirst(el["srcset"]?.jsonPrimitive?.contentOrNull)
+        }
+        else -> null
+    }
+}
+
+/**
+ * Tolerant parser for Kick's `/api/v2/channels/{slug}/videos` JSON.
+ * Handles both array and `{ "data": [...] }` envelopes, string or object thumbnail fields,
+ * nested `video` / `livestream` objects, ms/sec durations, and sorts newest first to match kick.com.
+ */
+fun parseChannelVideosJson(
+    raw: String,
+    slug: String,
+    channelId: String? = null,
+    channelName: String? = null,
+    channelAvatar: String? = null,
+    json: Json = Json { ignoreUnknownKeys = true; isLenient = true },
+): List<Video> {
+    val root = runCatching { json.parseToJsonElement(raw) }.getOrNull() ?: return emptyList()
+    val arr: JsonArray = when (root) {
+        is JsonArray -> root
+        is JsonObject -> (root["data"] as? JsonArray) ?: (root["videos"] as? JsonArray) ?: return emptyList()
+        else -> return emptyList()
+    }
+    val parsed = arr.mapNotNull { el ->
+        val obj = el as? JsonObject ?: return@mapNotNull null
+        val videoObj = obj["video"] as? JsonObject
+        val livestreamObj = obj["livestream"] as? JsonObject
+
+        val uuid = videoObj?.get("uuid")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: obj["uuid"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: obj["id"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: return@mapNotNull null
+
+        val categories = (obj["categories"] as? JsonArray) ?: (livestreamObj?.get("categories") as? JsonArray)
+        val firstCat = categories?.firstOrNull() as? JsonObject
+        val catObj = firstCat ?: (obj["category"] as? JsonObject)
+
+        val rawDuration = obj["duration"]?.jsonPrimitive?.longOrNull
+            ?: videoObj?.get("duration")?.jsonPrimitive?.longOrNull
+        val durationSec = rawDuration?.let { d ->
+            if (d > 86_400L * 10L) (d / 1000L).toInt() else d.toInt()
+        }
+
+        val thumb = extractKickThumbnailUrl(obj["thumbnail"])
+            ?: extractKickThumbnailUrl(obj["thumbnail_url"])
+            ?: extractKickThumbnailUrl(videoObj?.get("thumbnail"))
+            ?: extractKickThumbnailUrl(videoObj?.get("thumbnail_url"))
+            ?: extractKickThumbnailUrl(livestreamObj?.get("thumbnail"))
+
+        val title = obj["session_title"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: obj["title"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: livestreamObj?.get("session_title")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+
+        val rawCreatedAt = videoObj?.get("created_at")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: obj["created_at"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: obj["start_time"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: livestreamObj?.get("created_at")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+
+        val views = obj["views"]?.jsonPrimitive?.intOrNull
+            ?: videoObj?.get("views")?.jsonPrimitive?.intOrNull
+
+        val source = obj["source"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            ?: videoObj?.get("source")?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+
+        Video(
+            id = uuid,
+            channelId = channelId,
+            channelLogin = slug,
+            channelName = channelName ?: slug,
+            channelImageURL = channelAvatar,
+            gameId = catObj?.get("id")?.jsonPrimitive?.contentOrNull,
+            gameSlug = catObj?.get("slug")?.jsonPrimitive?.contentOrNull,
+            gameName = catObj?.get("name")?.jsonPrimitive?.contentOrNull,
+            title = title,
+            thumbnailURL = thumb,
+            createdAt = KickApiHelper.normalizeTimestamp(rawCreatedAt),
+            viewCount = views,
+            durationSeconds = durationSec,
+            type = "archive",
+            platform = Platform.KICK,
+            kickPlaybackUrl = source,
+        )
+    }
+    return parsed
+        .distinctBy { it.uniqueKey }
+        .sortedByDescending { it.createdAt ?: "" }
+}
+

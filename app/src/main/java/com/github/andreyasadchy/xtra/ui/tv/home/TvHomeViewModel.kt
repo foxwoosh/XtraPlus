@@ -827,19 +827,38 @@ class TvHomeViewModel(
         }
 
         val kickEntries = entries.filter { it.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK }
+        val kickMetaUpdates = mutableMapOf<String, Triple<String?, String?, String?>>()
         if (kickEntries.isNotEmpty()) {
             val kickRepo = (applicationContext.applicationContext as XtraApp).xtraModule.kickRepository
-            for (ke in kickEntries.take(12)) {
-                runCatching { kickRepo.getChannel(ke.login) }.getOrNull()?.let { info ->
-                    info.liveStream?.let { ls ->
-                        liveByKey["kick:${ke.login.lowercase()}"] = ls
+            val kickResults = kotlinx.coroutines.coroutineScope {
+                kickEntries.take(12).map { ke ->
+                    async {
+                        ke.login.lowercase() to runCatching { kickRepo.getChannel(ke.login) }.getOrNull()
                     }
+                }.map { it.await() }
+            }
+            for ((lower, info) in kickResults) {
+                if (info == null) continue
+                kickMetaUpdates[lower] = Triple(info.channelId, info.username, info.avatarUrl)
+                info.liveStream?.let { ls ->
+                    liveByKey["kick:$lower"] = ls
                 }
             }
         }
 
         if (metaUpdates.isNotEmpty()) {
-            com.github.andreyasadchy.xtra.ui.tv.TvRecentChannels.updateMetadataIfPresent(applicationContext, metaUpdates)
+            com.github.andreyasadchy.xtra.ui.tv.TvRecentChannels.updateMetadataIfPresent(
+                applicationContext,
+                metaUpdates,
+                com.github.andreyasadchy.xtra.platform.Platform.TWITCH,
+            )
+        }
+        if (kickMetaUpdates.isNotEmpty()) {
+            com.github.andreyasadchy.xtra.ui.tv.TvRecentChannels.updateMetadataIfPresent(
+                applicationContext,
+                kickMetaUpdates,
+                com.github.andreyasadchy.xtra.platform.Platform.KICK,
+            )
         }
 
         val followedSet = if (unfollowedOnly) {
@@ -861,6 +880,12 @@ class TvHomeViewModel(
                     logins = twitchEntries.map { it.login }.distinct(),
                 )
                 remoteFollowed?.forEach { set.add("twitch:$it") }
+            }
+            if (kickEntries.isNotEmpty()) {
+                val kickRepo = (applicationContext.applicationContext as XtraApp).xtraModule.kickRepository
+                runCatching { kickRepo.getFollowedChannels() }.getOrDefault(emptyList()).forEach { u ->
+                    u.login?.lowercase()?.let { set.add("kick:$it") }
+                }
             }
             set
         } else {
@@ -952,6 +977,8 @@ class TvHomeViewModel(
             twitchSource = twitchSource,
             kickSource = kickSource,
             merge = { t, k -> com.github.andreyasadchy.xtra.platform.PlatformMerge.mergeStreams(t, k) },
+            comparator = com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource.STREAM_VIEWERS_DESC,
+            uniqueKey = { it.uniqueKey },
         )
     }
 
@@ -987,6 +1014,8 @@ class TvHomeViewModel(
             twitchSource = twitchSource,
             kickSource = kickSource,
             merge = { t, k -> com.github.andreyasadchy.xtra.platform.PlatformMerge.mergeStreams(t, k) },
+            comparator = com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource.STREAM_VIEWERS_DESC,
+            uniqueKey = { it.uniqueKey },
         )
     }
 
@@ -1032,6 +1061,8 @@ class TvHomeViewModel(
             twitchSource = twitchSource,
             kickSource = kickSource,
             merge = { t, k -> com.github.andreyasadchy.xtra.platform.PlatformMerge.mergeStreams(t, k) },
+            comparator = com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource.STREAM_VIEWERS_DESC,
+            uniqueKey = { it.uniqueKey },
         )
     }
 

@@ -4,30 +4,40 @@ import com.github.andreyasadchy.xtra.model.chat.Badge
 import com.github.andreyasadchy.xtra.model.chat.ChatMessage
 import com.github.andreyasadchy.xtra.model.chat.Reply
 import com.github.andreyasadchy.xtra.model.chat.TwitchEmote
-import com.github.andreyasadchy.xtra.util.WebSocket
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
 import org.json.JSONObject
-import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
 
 /**
- * Real-time Kick chat client over Kick's Centrifugo WebSocket (`realtime.us-east-1.platform.kick.com`),
- * with message parsing into standard XtraPlus [ChatMessage] objects including inline Kick native emotes
- * (`[emote:id:name]`) and replies.
+ * Real-time Kick live chat client over Kick's public Pusher WebSocket using OkHttp's native
+ * [OkHttpClient.newWebSocket] (so Pusher's immediate `pusher:connection_established` frame is never
+ * lost in HTTP upgrade buffers), translating messages and inline Kick emotes (`[emote:id:name]`)
+ * directly into standard XtraPlus [ChatMessage] items.
  */
 class KickCentrifugoChatWebSocket(
     private val chatroomId: String,
     private val channelId: String?,
     private val json: Json,
     private val listener: Listener,
+    private val baseOkHttpClient: OkHttpClient? = null,
 ) {
     interface Listener {
         suspend fun onConnect() {}
@@ -37,7 +47,8 @@ class KickCentrifugoChatWebSocket(
     }
 
     companion object {
-        const val PUSHER_WS_URL = "wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0-rc2&flash=false"
+        const val PUSHER_WS_URL =
+            "wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0-rc2&flash=false"
         const val CENTRIFUGO_WS_URL = PUSHER_WS_URL
         private val KICK_EMOTE_REGEX = Regex("""\[emote:(\d+):([^\]]+)\]""")
 
@@ -106,32 +117,98 @@ class KickCentrifugoChatWebSocket(
         }
     }
 
-    private var webSocket: WebSocket? = null
-    private val commandId = AtomicInteger(1)
+    @Volatile
+    private var activeSocket: WebSocket? = null
     private var connectEmitted = false
 
     fun connect(scope: CoroutineScope): Job = scope.launch(Dispatchers.IO) {
-        val ws = WebSocket(
-            url = PUSHER_WS_URL,
-            listener = WsListener(),
-            headers = mapOf(
-                "Origin" to "https://kick.com",
-                "User-Agent" to KickHttpClient.USER_AGENT,
-            ),
-            sendPings = true,
-        )
-        ws.coroutineScope = scope
-        webSocket = ws
-        ws.start()
+        val wsClient = (baseOkHttpClient ?: OkHttpClient()).newBuilder()
+            .pingInterval(25, TimeUnit.SECONDS)
+            .readTimeout(0, TimeUnit.MILLISECONDS)
+            .build()
+
+        var attempt = 0
+        while (isActive && attempt < 30) {
+            attempt++
+            connectEmitted = false
+            val request = Request.Builder()
+                .url(PUSHER_WS_URL)
+                .header("Origin", "https://kick.com")
+                .header("User-Agent", KickHttpClient.USER_AGENT)
+                .build()
+
+            val disconnectReason = suspendCancellableCoroutine<String?> { cont ->
+                var resumed = false
+                fun finish(reason: String?) {
+                    if (!resumed && cont.isActive) {
+                        resumed = true
+                        cont.resume(reason)
+                    }
+                }
+
+                val ws = wsClient.newWebSocket(
+                    request,
+                    object : WebSocketListener() {
+                        override fun onOpen(webSocket: WebSocket, response: Response) {
+                            attempt = 0
+                        }
+
+                        override fun onMessage(webSocket: WebSocket, text: String) {
+                            scope.launch(Dispatchers.IO) {
+                                for (line in text.split('\n')) {
+                                    val trimmed = line.trim()
+                                    if (trimmed.isEmpty()) continue
+                                    if (trimmed == "{}") {
+                                        webSocket.send("{}")
+                                        continue
+                                    }
+                                    handleFrame(webSocket, trimmed)
+                                }
+                            }
+                        }
+
+                        override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                            webSocket.close(1000, null)
+                            finish(reason.ifBlank { "Closed ($code)" })
+                        }
+
+                        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                            finish(reason.ifBlank { "Closed ($code)" })
+                        }
+
+                        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                            finish(t.message ?: response?.message ?: "Connection lost")
+                        }
+                    },
+                )
+                activeSocket = ws
+                cont.invokeOnCancellation {
+                    runCatching { ws.close(1000, "Cancelled") }
+                    runCatching { ws.cancel() }
+                    if (activeSocket === ws) activeSocket = null
+                }
+            }
+
+            activeSocket = null
+            if (!isActive) break
+            if (!disconnectReason.isNullOrBlank() && connectEmitted) {
+                listener.onDisconnect(disconnectReason)
+            }
+            val backoffMs = (1_500L * attempt.coerceAtMost(6))
+            delay(backoffMs)
+        }
     }
 
     suspend fun disconnect(job: Job?) = withContext(Dispatchers.IO) {
         job?.cancel()
-        webSocket?.disconnect()
-        webSocket = null
+        activeSocket?.let { ws ->
+            runCatching { ws.close(1000, "Disconnected") }
+            runCatching { ws.cancel() }
+        }
+        activeSocket = null
     }
 
-    private suspend fun subscribePusherChannels(ws: WebSocket) {
+    private fun subscribePusherChannels(ws: WebSocket) {
         val channels = buildList {
             add("chatrooms.$chatroomId.v2")
             add("chatroom_$chatroomId")
@@ -147,29 +224,7 @@ class KickCentrifugoChatWebSocket(
                     put("channel", ch)
                 })
             }
-            ws.write(sub.toString())
-        }
-    }
-
-    private inner class WsListener : WebSocket.Listener {
-        override suspend fun onConnect(webSocket: WebSocket) {
-            connectEmitted = false
-        }
-
-        override suspend fun onMessage(webSocket: WebSocket, message: String) {
-            for (line in message.split('\n')) {
-                val trimmed = line.trim()
-                if (trimmed.isEmpty()) continue
-                if (trimmed == "{}") {
-                    webSocket.write("{}")
-                    continue
-                }
-                handleFrame(webSocket, trimmed)
-            }
-        }
-
-        override suspend fun onDisconnect(webSocket: WebSocket, message: String, fullMsg: String?) {
-            listener.onDisconnect(message)
+            ws.send(sub.toString())
         }
     }
 
@@ -191,7 +246,7 @@ class KickCentrifugoChatWebSocket(
                     return
                 }
                 "pusher:ping" -> {
-                    ws?.write("""{"event":"pusher:pong","data":{}}""")
+                    ws?.send("""{"event":"pusher:pong","data":{}}""")
                     return
                 }
                 "pusher:pong", "pusher_internal:subscription_succeeded" -> return

@@ -163,19 +163,21 @@ object TvRecentChannels {
         )
         val updated = (listOf(merged) + existingList.filterNot { it.platform == platform && it.login.equals(cleanLogin, ignoreCase = true) })
             .take(MAX)
-        write(context, updated, notify = true, immediate = false)
+        write(context, updated, notify = true, immediate = true)
     }
 
     @Synchronized
     fun updateMetadataIfPresent(
         context: Context,
         updatesByLowerLogin: Map<String, Triple<String?, String?, String?>>,
+        platform: com.github.andreyasadchy.xtra.platform.Platform = com.github.andreyasadchy.xtra.platform.Platform.TWITCH,
     ) {
         if (updatesByLowerLogin.isEmpty()) return
         val current = readRaw(context)
         if (current.isEmpty()) return
         var modified = false
         val updated = current.map { entry ->
+            if (entry.platform != platform) return@map entry
             val meta = updatesByLowerLogin[entry.login.lowercase()] ?: return@map entry
             val nextId = meta.first?.takeIf { it.isNotBlank() } ?: entry.channelId
             val nextName = meta.second?.takeIf { it.isNotBlank() } ?: entry.displayName
@@ -193,9 +195,15 @@ object TvRecentChannels {
     }
 
     @Synchronized
-    fun remove(context: Context, login: String) {
+    fun remove(
+        context: Context,
+        login: String,
+        platform: com.github.andreyasadchy.xtra.platform.Platform? = null,
+    ) {
         val current = readRaw(context)
-        val updated = current.filterNot { it.login.equals(login, ignoreCase = true) }
+        val updated = current.filterNot {
+            it.login.equals(login, ignoreCase = true) && (platform == null || it.platform == platform)
+        }
         if (updated.size != current.size) {
             write(context, updated, notify = true, immediate = true)
         }

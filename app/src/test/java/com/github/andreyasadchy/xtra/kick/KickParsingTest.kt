@@ -145,4 +145,45 @@ class KickParsingTest {
         assertEquals("grand-theft-auto-v", com.github.andreyasadchy.xtra.platform.PlatformMerge.kickCategorySlugFor("GTA V", null))
         assertEquals("slots", com.github.andreyasadchy.xtra.platform.PlatformMerge.kickCategorySlugFor("Slots & Casino", null))
     }
+
+    @Test
+    fun parsesChannelVideosAcrossThumbnailShapesAndSortsNewestFirst() {
+        val raw = """
+            [
+              {
+                "id": 101,
+                "session_title": "Older VOD",
+                "duration": 7200000,
+                "views": 1200,
+                "created_at": "2026-12-01 18:00:00",
+                "thumbnail": "https://images.kick.com/video_thumbnails/old/thumb.webp",
+                "video": { "uuid": "uuid-old" }
+              },
+              {
+                "id": 102,
+                "session_title": "Newest VOD",
+                "duration": 3600,
+                "views": 4500,
+                "created_at": "2026-12-05 20:00:00",
+                "thumbnail": { "responsive": "https://images.kick.com/video_thumbnails/new/1080.webp 1080w, https://images.kick.com/video_thumbnails/new/720.webp 720w" },
+                "video": { "uuid": "uuid-new" },
+                "categories": [ { "id": 15, "name": "Just Chatting", "slug": "just-chatting" } ]
+              }
+            ]
+        """.trimIndent()
+
+        val videos = parseChannelVideosJson(raw, slug = "streamer", channelId = "55", channelName = "Streamer")
+        assertEquals(2, videos.size)
+        // Newest VOD first
+        assertEquals("uuid-new", videos[0].id)
+        assertEquals("https://images.kick.com/video_thumbnails/new/1080.webp", videos[0].thumbnail)
+        assertEquals(3600, videos[0].durationSeconds)
+        assertEquals("Just Chatting", videos[0].gameName)
+
+        // Older VOD second (duration converted from ms -> sec)
+        assertEquals("uuid-old", videos[1].id)
+        assertEquals("https://images.kick.com/video_thumbnails/old/thumb.webp", videos[1].thumbnail)
+        assertEquals(7200, videos[1].durationSeconds)
+    }
 }
+

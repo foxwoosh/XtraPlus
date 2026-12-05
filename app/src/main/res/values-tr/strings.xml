@@ -1584,7 +1584,7 @@
     <string name="tv_buffer_reset_done">Tampon ayarları varsayılana sıfırlandı</string>
     <string name="platform_twitch">Twitch</string>
     <string name="platform_kick">Kick</string>
-    <string name="platform_all">Tümü</string>
+    <string name="platform_all">İkisi de</string>
     <string name="kick_enabled_title">Kick\'i Göster</string>
     <string name="kick_enabled_summary">Twitch\'in yanına hızlı geçişle Kick ekler (Twitch, Kick, Tümü)</string>
     <string name="kick_auto_green_theme_title">Otomatik Kick yeşil teması</string>

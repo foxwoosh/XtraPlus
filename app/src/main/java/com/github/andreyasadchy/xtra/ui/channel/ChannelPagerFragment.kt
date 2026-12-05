@@ -151,6 +151,7 @@ class ChannelPagerFragment : BaseNetworkFragment(), Scrollable, FragmentHost, In
                             channelLogin = args.channelLogin,
                             channelName = args.channelName,
                             channelImageURL = args.channelImage,
+                            platform = com.github.andreyasadchy.xtra.platform.Platform.fromWire(args.platform),
                         )
                     )
                 }

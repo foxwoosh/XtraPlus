@@ -247,6 +247,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
                         channelLogin = user.login,
                         channelName = user.name,
                         channelImageURL = user.profileImageURL,
+                        platform = user.platform,
                     ),
                     null,
                 )
@@ -259,6 +260,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
                         channelLogin = user.login,
                         channelName = user.name,
                         channelImageURL = user.profileImageURL,
+                        platform = user.platform,
                     )
                 )
             },
@@ -275,6 +277,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
                             channelLogin = item.login,
                             channelName = item.displayName,
                             channelImageURL = item.entry.avatarUrl,
+                            platform = item.entry.platform,
                         ),
                         null,
                     )
@@ -868,6 +871,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
             channelLogin = item.login,
             channelName = item.displayName,
             channelImageURL = item.entry.avatarUrl,
+            platform = item.entry.platform,
         )
         val firstAction = if (live != null) {
             com.github.andreyasadchy.xtra.ui.tv.TvStreamActions.Extra(
@@ -884,7 +888,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
                 getString(R.string.tv_recent_channels_remove),
                 R.drawable.tv_ic_delete,
             ) {
-                com.github.andreyasadchy.xtra.ui.tv.TvRecentChannels.remove(activity, item.login)
+                com.github.andreyasadchy.xtra.ui.tv.TvRecentChannels.remove(activity, item.login, item.entry.platform)
                 com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(
                     activity,
                     getString(R.string.tv_recent_channels_removed, item.displayName),
@@ -1032,6 +1036,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
     }
 
     /** Live preview in the focused card after a short delay, like on the other lists. */
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun schedulePreview(stream: Stream?, muted: Boolean = false, owner: Any? = null) {
         val login = stream?.channelLogin
         if (login == previewLogin.value && login != null && muted == previewMuted) {
@@ -1075,26 +1080,32 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
             previewAdGuardCancel = null
             previewAdGuardListener?.let { player.removeListener(it) }
             previewAdGuardListener = null
+            val isKick = stream.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK
             val wantSound = !muted && com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.hasSound(context)
             player.volume = if (wantSound) 1f else 0f
-            if (player.trackSelectionParameters.disabledTrackTypes.contains(androidx.media3.common.C.TRACK_TYPE_AUDIO) == wantSound) {
-                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-                    .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, !wantSound)
-                    .build()
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .apply {
+                    if (isKick) setMaxVideoSize(1280, 720) else setMaxVideoSize(640, 360)
+                    setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, !wantSound)
+                }
+                .build()
+            if (isKick) {
+                player.setMediaSource(com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.createKickMediaSource(context, url))
+            } else {
+                com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.createPreviewAdGuard(
+                    context = context,
+                    scope = viewLifecycleOwner.lifecycleScope,
+                    player = player,
+                    channelLogin = login,
+                    wantSound = { !previewMuted && com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.hasSound(context) },
+                    isStillActive = { previewLogin.value == login && !com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.suspended },
+                )?.let { (guard, cancel) ->
+                    previewAdGuardListener = guard
+                    previewAdGuardCancel = cancel
+                    player.addListener(guard)
+                }
+                player.setMediaItem(MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8).build())
             }
-            com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.createPreviewAdGuard(
-                context = context,
-                scope = viewLifecycleOwner.lifecycleScope,
-                player = player,
-                channelLogin = login,
-                wantSound = { !previewMuted && com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.hasSound(context) },
-                isStillActive = { previewLogin.value == login && !com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.suspended },
-            )?.let { (guard, cancel) ->
-                previewAdGuardListener = guard
-                previewAdGuardCancel = cancel
-                player.addListener(guard)
-            }
-            player.setMediaItem(MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8).build())
             player.prepare()
             player.playWhenReady = true
             previewLogin.value = login

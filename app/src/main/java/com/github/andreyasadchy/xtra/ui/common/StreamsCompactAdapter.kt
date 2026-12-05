@@ -73,7 +73,8 @@ class StreamsCompactAdapter(
                                 channelLogin = item.channelLogin,
                                 channelName = item.channelName,
                                 channelImage = item.channelImage,
-                                streamId = item.id
+                                streamId = item.id,
+                                platform = item.platform.wire,
                             )
                         )
                     }

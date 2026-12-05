@@ -108,4 +108,53 @@ class PlatformMergeTest {
         assertTrue(PlatformState.shouldShowPlatformBadges)
         assertFalse(PlatformState.shouldUseKickGreenTheme)
     }
+
+    @Test
+    fun mergedPagingSourcePreservesStrictMonotonicViewerOrderAcrossPages() = kotlinx.coroutines.runBlocking {
+        class FakePagedSource(private val pages: List<List<Stream>>) : androidx.paging.PagingSource<Int, Stream>() {
+            override fun getRefreshKey(state: androidx.paging.PagingState<Int, Stream>): Int? = null
+            override suspend fun load(params: LoadParams<Int>): LoadResult<Int, Stream> {
+                val idx = params.key ?: 0
+                val data = pages.getOrElse(idx) { emptyList() }
+                val next = if (idx + 1 < pages.size) idx + 1 else null
+                return LoadResult.Page(data = data, prevKey = if (idx > 0) idx - 1 else null, nextKey = next)
+            }
+        }
+
+        val twitchPages = listOf(
+            listOf(
+                Stream(id = "t1", channelLogin = "t1", channelName = "T1", viewerCount = 50_000, platform = Platform.TWITCH),
+                Stream(id = "t2", channelLogin = "t2", channelName = "T2", viewerCount = 10_000, platform = Platform.TWITCH),
+            ),
+            listOf(
+                Stream(id = "t3", channelLogin = "t3", channelName = "T3", viewerCount = 5_000, platform = Platform.TWITCH),
+                Stream(id = "t4", channelLogin = "t4", channelName = "T4", viewerCount = 2_000, platform = Platform.TWITCH),
+            ),
+        )
+        val kickPages = listOf(
+            listOf(
+                Stream(id = "k1", channelLogin = "k1", channelName = "K1", viewerCount = 20_000, platform = Platform.KICK),
+                Stream(id = "k2", channelLogin = "k2", channelName = "K2", viewerCount = 150, platform = Platform.KICK),
+            ),
+            listOf(
+                Stream(id = "k3", channelLogin = "k3", channelName = "K3", viewerCount = 100, platform = Platform.KICK),
+                Stream(id = "k4", channelLogin = "k4", channelName = "K4", viewerCount = 50, platform = Platform.KICK),
+            ),
+        )
+
+        val mergedSource = com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource(
+            twitchSource = FakePagedSource(twitchPages),
+            kickSource = FakePagedSource(kickPages),
+            merge = { t, k -> PlatformMerge.mergeStreams(t, k) },
+            comparator = com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource.STREAM_VIEWERS_DESC,
+            uniqueKey = { it.uniqueKey },
+        )
+
+        val page0 = mergedSource.load(
+            androidx.paging.PagingSource.LoadParams.Refresh(key = null, loadSize = 10, placeholdersEnabled = false)
+        ) as androidx.paging.PagingSource.LoadResult.Page
+        val viewers = page0.data.map { it.viewerCount }
+        assertEquals(listOf(50_000, 20_000, 10_000, 5_000, 2_000, 150, 100, 50), viewers)
+    }
 }
+

@@ -2376,8 +2376,8 @@ private fun RecentChannelRow(
                 contentPadding = PaddingValues(start = startInset + 12.dp, end = endInset + 12.dp, top = 12.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                itemsIndexed(row.items, key = { _, item -> item.login.lowercase() }) { index, item ->
-                    val itemKey = item.login.lowercase()
+                itemsIndexed(row.items, key = { _, item -> "${item.entry.platform.wire}:${item.login.lowercase()}" }) { index, item ->
+                    val itemKey = "${item.entry.platform.wire}:${item.login.lowercase()}"
                     RecentChannelCard(
                         item = item,
                         actions = actions,
@@ -2412,6 +2412,10 @@ private fun RecentChannelCard(
     val signals = LocalHomeCardSignals.current
     val isFavorite = signals.isFavorite(item.login)
     val playbackBadge = signals.playbackBadge(context, item.login)
+    val activePlatform = com.github.andreyasadchy.xtra.platform.PlatformState.composePlatform
+    val showPlatformBadge = com.github.andreyasadchy.xtra.platform.PlatformState.composeKickEnabled &&
+        (activePlatform == com.github.andreyasadchy.xtra.platform.PlatformFilter.ALL ||
+            item.entry.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK)
     val live = item.liveStream
     val watchedRelativeText = remember(item.entry.watchedAt) {
         item.entry.watchedAt.takeIf { it > 0L }?.let { ts ->
@@ -2464,6 +2468,13 @@ private fun RecentChannelCard(
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                    if (showPlatformBadge) {
+                        com.github.andreyasadchy.xtra.ui.tv.PlatformLogoBadge(
+                            platform = item.entry.platform,
+                            small = true,
+                            modifier = Modifier.align(Alignment.TopEnd),
                         )
                     }
                     if (playbackBadge != null) {

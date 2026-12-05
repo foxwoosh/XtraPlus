@@ -90,6 +90,7 @@ class ChatViewModel(
     private var chatWriteWebSocket: ChatWriteWebSocket? = null
     private var kickChatSocket: com.github.andreyasadchy.xtra.kick.KickCentrifugoChatWebSocket? = null
     private var activePlatform: com.github.andreyasadchy.xtra.platform.Platform = com.github.andreyasadchy.xtra.platform.Platform.TWITCH
+    val currentPlatform: com.github.andreyasadchy.xtra.platform.Platform get() = activePlatform
     private var activeKickChatroomId: String? = null
     private var chatReadJob: Job? = null
     private var chatWriteJob: Job? = null
@@ -2110,6 +2111,7 @@ class ChatViewModel(
                 chatroomId = chatroomId,
                 channelId = chId,
                 json = json,
+                baseOkHttpClient = module.okHttpClient.value,
                 listener = object : com.github.andreyasadchy.xtra.kick.KickCentrifugoChatWebSocket.Listener {
                     override suspend fun onConnect() {
                         onMessage(ChatMessage(systemMsg = ContextCompat.getString(applicationContext, R.string.chat_join).format(channelSlug)))

@@ -1583,7 +1583,7 @@
     <string name="tv_buffer_reset_done">緩衝設定已重設為預設值</string>
     <string name="platform_twitch">Twitch</string>
     <string name="platform_kick">Kick</string>
-    <string name="platform_all">全部</string>
+    <string name="platform_all">兩者</string>
     <string name="kick_enabled_title">顯示 Kick</string>
     <string name="kick_enabled_summary">在 Twitch 旁加入 Kick 並提供快速切換（Twitch、Kick、全部）</string>
     <string name="kick_auto_green_theme_title">自動套用 Kick 綠色主題</string>

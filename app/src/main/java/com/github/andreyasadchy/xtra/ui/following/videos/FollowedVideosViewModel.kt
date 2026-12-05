@@ -125,6 +125,12 @@ class FollowedVideosViewModel(
                     byViews = byViews,
                 )
             },
+            comparator = if (byViews) {
+                com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource.VIDEO_VIEWS_DESC
+            } else {
+                com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource.VIDEO_TIME_DESC
+            },
+            uniqueKey = { it.uniqueKey },
         )
     }
 

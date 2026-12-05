@@ -84,6 +84,7 @@ class TvStreamPreview(
         recyclerView.postDelayed(startAction, TvPreviewSource.startDelayMs(recyclerView.context))
     }
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun start() {
         val card = pendingCard as? MaterialCardView ?: return
         val login = pendingLogin ?: return
@@ -133,13 +134,15 @@ class TvStreamPreview(
             adGuardCancel = null
             adGuardListener?.let { player.removeListener(it) }
             adGuardListener = null
+            val isKick = stream?.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK
             val wantSound = TvPreviewSource.hasSound(context)
             player.volume = if (wantSound) 1f else 0f
-            if (player.trackSelectionParameters.disabledTrackTypes.contains(androidx.media3.common.C.TRACK_TYPE_AUDIO) == wantSound) {
-                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-                    .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, !wantSound)
-                    .build()
-            }
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .apply {
+                    if (isKick) setMaxVideoSize(1280, 720) else setMaxVideoSize(640, 360)
+                    setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_AUDIO, !wantSound)
+                }
+                .build()
             player.clearVideoSurface()
             player.setVideoTextureView(textureView)
             val listener = object : Player.Listener {
@@ -167,19 +170,23 @@ class TvStreamPreview(
             }
             firstFrameListener = listener
             player.addListener(listener)
-            TvPreviewSource.createPreviewAdGuard(
-                context = context,
-                scope = owner.lifecycleScope,
-                player = player,
-                channelLogin = login,
-                wantSound = { TvPreviewSource.hasSound(context) },
-                isStillActive = { this@TvStreamPreview.card == card && card.hasFocus() && (inPlayer || !TvPreviewSource.suspended) },
-            )?.let { (guard, cancel) ->
-                adGuardListener = guard
-                adGuardCancel = cancel
-                player.addListener(guard)
+            if (isKick) {
+                player.setMediaSource(TvPreviewSource.createKickMediaSource(context, url))
+            } else {
+                TvPreviewSource.createPreviewAdGuard(
+                    context = context,
+                    scope = owner.lifecycleScope,
+                    player = player,
+                    channelLogin = login,
+                    wantSound = { TvPreviewSource.hasSound(context) },
+                    isStillActive = { this@TvStreamPreview.card == card && card.hasFocus() && (inPlayer || !TvPreviewSource.suspended) },
+                )?.let { (guard, cancel) ->
+                    adGuardListener = guard
+                    adGuardCancel = cancel
+                    player.addListener(guard)
+                }
+                player.setMediaItem(MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8).build())
             }
-            player.setMediaItem(MediaItem.Builder().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8).build())
             player.prepare()
             player.playWhenReady = true
         }

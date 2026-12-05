@@ -1583,7 +1583,7 @@
     <string name="tv_buffer_reset_done">Paramètres du tampon réinitialisés par défaut</string>
     <string name="platform_twitch">Twitch</string>
     <string name="platform_kick">Kick</string>
-    <string name="platform_all">Tous</string>
+    <string name="platform_all">Les deux</string>
     <string name="kick_enabled_title">Afficher Kick</string>
     <string name="kick_enabled_summary">Ajoute Kick à côté de Twitch avec un sélecteur rapide (Twitch, Kick, Tous)</string>
     <string name="kick_auto_green_theme_title">Teinte verte automatique sur Kick</string>

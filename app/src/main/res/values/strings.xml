@@ -1604,7 +1604,7 @@
     <string name="tv_buffer_reset_done">Buffer settings reset to default</string>
     <string name="platform_twitch">Twitch</string>
     <string name="platform_kick">Kick</string>
-    <string name="platform_all">All</string>
+    <string name="platform_all">Both</string>
     <string name="kick_enabled_title">Show Kick</string>
     <string name="kick_enabled_summary">Add Kick alongside Twitch with a quick platform switcher (Twitch, Kick, All)</string>
     <string name="kick_auto_green_theme_title">Automatic Kick green theme</string>

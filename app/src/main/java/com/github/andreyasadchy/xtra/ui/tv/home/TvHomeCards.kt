@@ -691,8 +691,8 @@ internal fun VideoRow(
                 contentPadding = PaddingValues(start = startInset + 12.dp, end = endInset + 12.dp, top = 12.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                itemsIndexed(row.items, key = { index, item -> item.id ?: "video$index" }) { index, item ->
-                    val itemKey = item.id ?: "video$index"
+                itemsIndexed(row.items, key = { index, item -> item.uniqueKey.ifBlank { "video$index" } }) { index, item ->
+                    val itemKey = item.uniqueKey.ifBlank { "video$index" }
                     FollowedVideoCard(
                         width = cardWidth,
                         video = item,
@@ -814,14 +814,22 @@ private fun FollowedVideoCard(
     val small = width < 230.dp
     val positionMs = actions.videoPosition(video)
     val context = LocalContext.current
+    val activePlatform = com.github.andreyasadchy.xtra.platform.PlatformState.composePlatform
+    val showPlatformBadge = com.github.andreyasadchy.xtra.platform.PlatformState.composeKickEnabled &&
+        (activePlatform == com.github.andreyasadchy.xtra.platform.PlatformFilter.ALL ||
+            video.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK)
     val subOnlyRev by com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.revision.collectAsState()
-    LaunchedEffect(video.id) {
-        if (!video.subOnly && !com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.isKnown(video.id)) {
+    LaunchedEffect(video.id, video.platform) {
+        if (video.platform == com.github.andreyasadchy.xtra.platform.Platform.TWITCH &&
+            !video.subOnly &&
+            !com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.isKnown(video.id)
+        ) {
             com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.enqueue(context, video.id)
         }
     }
-    val isSubOnly = remember(video.id, video.subOnly, subOnlyRev) {
-        video.subOnly || com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.isSubOnly(video.id)
+    val isSubOnly = remember(video.id, video.subOnly, video.platform, subOnlyRev) {
+        video.platform == com.github.andreyasadchy.xtra.platform.Platform.TWITCH &&
+            (video.subOnly || com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.isSubOnly(video.id))
     }
     FocusCard(
         width = width,
@@ -843,20 +851,31 @@ private fun FollowedVideoCard(
                     .background(Color(0xFF222129))
             ) {
                 VideoThumbnail(video.thumbnail, video.channelImage)
-                if (isSubOnly) {
-                    Text(
-                        "★ SUB",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFE9DCFF),
+                if (showPlatformBadge || isSubOnly) {
+                    Row(
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .padding(8.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xD9241838))
-                            .border(1.dp, Color(0x88A970FF), RoundedCornerShape(4.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
+                            .padding(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (showPlatformBadge) {
+                            com.github.andreyasadchy.xtra.ui.tv.PlatformLogoBadge(platform = video.platform, small = small)
+                        }
+                        if (isSubOnly) {
+                            Text(
+                                "★ SUB",
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFE9DCFF),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0xD9241838))
+                                    .border(1.dp, Color(0x88A970FF), RoundedCornerShape(4.dp))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                 }
                 val seconds = video.durationSeconds ?: 0
                 if (seconds > 0) {
@@ -915,14 +934,22 @@ private fun ResumeCard(
 ) {
     val small = width < 230.dp
     val context = LocalContext.current
+    val activePlatform = com.github.andreyasadchy.xtra.platform.PlatformState.composePlatform
+    val showPlatformBadge = com.github.andreyasadchy.xtra.platform.PlatformState.composeKickEnabled &&
+        (activePlatform == com.github.andreyasadchy.xtra.platform.PlatformFilter.ALL ||
+            item.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK)
     val subOnlyRev by com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.revision.collectAsState()
-    LaunchedEffect(item.id) {
-        if (!item.subOnly && !com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.isKnown(item.id)) {
+    LaunchedEffect(item.id, item.platform) {
+        if (item.platform == com.github.andreyasadchy.xtra.platform.Platform.TWITCH &&
+            !item.subOnly &&
+            !com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.isKnown(item.id)
+        ) {
             com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.enqueue(context, item.id)
         }
     }
-    val isSubOnly = remember(item.id, item.subOnly, subOnlyRev) {
-        item.subOnly || com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.isSubOnly(item.id)
+    val isSubOnly = remember(item.id, item.subOnly, item.platform, subOnlyRev) {
+        item.platform == com.github.andreyasadchy.xtra.platform.Platform.TWITCH &&
+            (item.subOnly || com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.isSubOnly(item.id))
     }
     FocusCard(
         width = width,
@@ -944,20 +971,31 @@ private fun ResumeCard(
                     .background(Color(0xFF222129))
             ) {
                 VideoThumbnail(item.thumbnail, item.channelImage)
-                if (isSubOnly) {
-                    Text(
-                        "★ SUB",
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFE9DCFF),
+                if (showPlatformBadge || isSubOnly) {
+                    Row(
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .padding(8.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(Color(0xD9241838))
-                            .border(1.dp, Color(0x88A970FF), RoundedCornerShape(4.dp))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
+                            .padding(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (showPlatformBadge) {
+                            com.github.andreyasadchy.xtra.ui.tv.PlatformLogoBadge(platform = item.platform, small = small)
+                        }
+                        if (isSubOnly) {
+                            Text(
+                                "★ SUB",
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFE9DCFF),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color(0xD9241838))
+                                    .border(1.dp, Color(0x88A970FF), RoundedCornerShape(4.dp))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                 }
                 // time left, like the cards of Google TV
                 val durationMs = (item.durationSeconds ?: 0) * 1000L

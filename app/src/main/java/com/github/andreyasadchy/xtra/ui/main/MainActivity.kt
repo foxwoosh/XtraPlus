@@ -852,6 +852,7 @@ class MainActivity : AppCompatActivity() {
                                     channelLogin = user.login,
                                     channelName = user.name,
                                     channelImage = user.profileImage,
+                                    platform = user.platform.wire,
                                 )
                             )
                         }
@@ -4289,6 +4290,7 @@ class MainActivity : AppCompatActivity() {
                 channelName = stream.channelName,
                 channelImage = stream.channelImage,
                 streamId = stream.id,
+                platform = stream.platform.wire,
             )
         )
     }

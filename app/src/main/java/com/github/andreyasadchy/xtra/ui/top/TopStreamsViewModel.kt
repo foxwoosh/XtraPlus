@@ -132,6 +132,11 @@ class TopStreamsViewModel(
         if (activePlatform == com.github.andreyasadchy.xtra.platform.PlatformFilter.KICK) {
             return kickSource
         }
+        val cmp = when (sort) {
+            StreamsSortDialog.SORT_VIEWERS_ASC -> com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource.STREAM_VIEWERS_ASC
+            StreamsSortDialog.RECENT -> com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource.STREAM_RECENT_DESC
+            else -> com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource.STREAM_VIEWERS_DESC
+        }
         return com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource(
             twitchSource = createTwitchSource(),
             kickSource = kickSource,
@@ -142,6 +147,8 @@ class TopStreamsViewModel(
                     ascendingViewers = sort == StreamsSortDialog.SORT_VIEWERS_ASC,
                 )
             },
+            comparator = cmp,
+            uniqueKey = { it.uniqueKey },
         )
     }
 

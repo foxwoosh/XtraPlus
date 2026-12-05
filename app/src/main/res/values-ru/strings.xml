@@ -1583,7 +1583,7 @@
     <string name="tv_buffer_reset_done">Настройки буфера сброшены по умолчанию</string>
     <string name="platform_twitch">Twitch</string>
     <string name="platform_kick">Kick</string>
-    <string name="platform_all">Все</string>
+    <string name="platform_all">Обе</string>
     <string name="kick_enabled_title">Показывать Kick</string>
     <string name="kick_enabled_summary">Добавляет Kick рядом с Twitch с быстрым переключателем (Twitch, Kick, Все)</string>
     <string name="kick_auto_green_theme_title">Автоматическая зелёная тема Kick</string>

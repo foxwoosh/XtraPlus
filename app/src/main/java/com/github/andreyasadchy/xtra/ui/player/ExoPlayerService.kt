@@ -335,40 +335,47 @@ class ExoPlayerService : BasePlaybackService() {
                 updatePlaybackState()
             }
         }
-        // TV "Recently watched channels": record a live channel only after 30s of actual playback on that stream
+        // TV "Recently watched channels": record a live channel after 15s of actual playback on that stream
         lifecycleScope.launch {
             var trackedGen = -1
             var trackedLogin: String? = null
+            var trackedPlatform = com.github.andreyasadchy.xtra.platform.Platform.TWITCH
             var accumulatedPlayMs = 0L
             var recorded = false
             while (true) {
                 delay(5_000L)
                 val login = channelLogin?.takeIf { it.isNotBlank() }
+                val activePlatform = platform
                 if (isTvDevice && type == STREAM && login != null && visiblePlayer?.isPlaying == true) {
-                    if (streamGeneration != trackedGen || !login.equals(trackedLogin, ignoreCase = true)) {
+                    if (streamGeneration != trackedGen || trackedPlatform != activePlatform || !login.equals(trackedLogin, ignoreCase = true)) {
                         trackedGen = streamGeneration
                         trackedLogin = login
+                        trackedPlatform = activePlatform
                         accumulatedPlayMs = 5_000L
                         recorded = false
-                        com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.recordLiveStreamSession(
-                            context = this@ExoPlayerService,
-                            channelId = channelId,
-                            channelLogin = login,
-                            streamId = streamId,
-                            streamCreatedAt = createdAt,
-                        )
+                        if (activePlatform == com.github.andreyasadchy.xtra.platform.Platform.TWITCH) {
+                            com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.recordLiveStreamSession(
+                                context = this@ExoPlayerService,
+                                channelId = channelId,
+                                channelLogin = login,
+                                streamId = streamId,
+                                streamCreatedAt = createdAt,
+                            )
+                        }
                     } else {
                         accumulatedPlayMs += 5_000L
-                        com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.recordLiveStreamSession(
-                            context = this@ExoPlayerService,
-                            channelId = channelId,
-                            channelLogin = login,
-                            streamId = streamId,
-                            streamCreatedAt = createdAt,
-                            forcePersist = false,
-                        )
+                        if (activePlatform == com.github.andreyasadchy.xtra.platform.Platform.TWITCH) {
+                            com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.recordLiveStreamSession(
+                                context = this@ExoPlayerService,
+                                channelId = channelId,
+                                channelLogin = login,
+                                streamId = streamId,
+                                streamCreatedAt = createdAt,
+                                forcePersist = false,
+                            )
+                        }
                     }
-                    if (!recorded && accumulatedPlayMs >= 30_000L) {
+                    if (!recorded && accumulatedPlayMs >= 15_000L) {
                         recorded = true
                         com.github.andreyasadchy.xtra.ui.tv.TvRecentChannels.recordWatched(
                             this@ExoPlayerService,
@@ -376,7 +383,7 @@ class ExoPlayerService : BasePlaybackService() {
                             login = login,
                             displayName = channelName,
                             avatarUrl = channelImage,
-                            platform = platform,
+                            platform = activePlatform,
                         )
                     }
                 } else if (type != STREAM || login == null) {
@@ -5814,18 +5821,22 @@ class ExoPlayerService : BasePlaybackService() {
                 if (prefs().getBoolean(C.PLAYER_USE_VIDEO_POSITIONS, true)) {
                     when (type) {
                         VIDEO -> {
-                            videoId?.toLongOrNull()?.let { id ->
-                                xtraModule.dbWriteScope.launch {
-                                    xtraModule.playerRepository.saveVideoPosition(VideoPosition(id, currentPosition))
+                            val vid = videoId?.takeIf { it.isNotBlank() }
+                            if (vid != null) {
+                                saveTvResume(vid, currentPosition)
+                                val numericId = vid.toLongOrNull()
+                                if (numericId != null && platform == com.github.andreyasadchy.xtra.platform.Platform.TWITCH) {
+                                    xtraModule.dbWriteScope.launch {
+                                        xtraModule.playerRepository.saveVideoPosition(VideoPosition(numericId, currentPosition))
+                                    }
+                                    com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pushPositionAsync(
+                                        context = this,
+                                        xtraModule = xtraModule,
+                                        videoId = vid,
+                                        positionMs = currentPosition,
+                                        force = true,
+                                    )
                                 }
-                                saveTvResume(id, currentPosition)
-                                com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pushPositionAsync(
-                                    context = this,
-                                    xtraModule = xtraModule,
-                                    videoId = videoId,
-                                    positionMs = currentPosition,
-                                    force = true,
-                                )
                             }
                         }
                         OFFLINE_VIDEO -> {
@@ -5846,11 +5857,13 @@ class ExoPlayerService : BasePlaybackService() {
     }
 
     /** TV: the "Continue watching" row of the home, kept up to date while the video plays and when it stops. */
-    private fun saveTvResume(id: Long, position: Long) {
+    private fun saveTvResume(id: Long, position: Long) = saveTvResume(id.toString(), position)
+
+    private fun saveTvResume(id: String, position: Long) {
         com.github.andreyasadchy.xtra.ui.tv.TvResumeHistory.save(
             this,
             com.github.andreyasadchy.xtra.ui.tv.TvResumeHistory.Item(
-                id = id.toString(),
+                id = id,
                 title = title,
                 channelId = channelId,
                 channelLogin = channelLogin,
@@ -5879,19 +5892,23 @@ class ExoPlayerService : BasePlaybackService() {
                     if (prefs().getBoolean(C.PLAYER_USE_VIDEO_POSITIONS, true)) {
                         when (type) {
                             VIDEO -> {
-                                videoId?.toLongOrNull()?.let { id ->
-                                    xtraModule.dbWriteScope.launch {
-                                        xtraModule.playerRepository.saveVideoPosition(VideoPosition(id, currentPosition))
+                                val vid = videoId?.takeIf { it.isNotBlank() }
+                                if (vid != null) {
+                                    saveTvResume(vid, currentPosition)
+                                    val numericId = vid.toLongOrNull()
+                                    if (numericId != null && platform == com.github.andreyasadchy.xtra.platform.Platform.TWITCH) {
+                                        xtraModule.dbWriteScope.launch {
+                                            xtraModule.playerRepository.saveVideoPosition(VideoPosition(numericId, currentPosition))
+                                        }
+                                        com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.onExplicitVodOpened(this, vid)
+                                        com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pushPositionAsync(
+                                            context = this,
+                                            xtraModule = xtraModule,
+                                            videoId = vid,
+                                            positionMs = currentPosition,
+                                            force = forceSync || isPaused,
+                                        )
                                     }
-                                    saveTvResume(id, currentPosition)
-                                    com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.onExplicitVodOpened(this, id.toString())
-                                    com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pushPositionAsync(
-                                        context = this,
-                                        xtraModule = xtraModule,
-                                        videoId = videoId,
-                                        positionMs = currentPosition,
-                                        force = forceSync || isPaused,
-                                    )
                                 }
                             }
                             OFFLINE_VIDEO -> {

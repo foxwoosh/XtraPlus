@@ -97,16 +97,16 @@
 
             <ImageView
                 android:id="@+id/platformBadge"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_marginStart="6dp"
-                android:layout_marginTop="8dp"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginStart="5dp"
                 android:background="@drawable/bg_platform_badge"
-                android:padding="4dp"
+                android:padding="2.5dp"
                 android:scaleType="fitCenter"
                 android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="@id/mobileLiveBadge"
                 app:layout_constraintStart_toEndOf="@id/mobileLiveBadge"
-                app:layout_constraintTop_toTopOf="@id/thumbnail"
+                app:layout_constraintTop_toTopOf="@id/mobileLiveBadge"
                 tools:src="@drawable/ic_platform_kick"
                 tools:visibility="visible" />
 

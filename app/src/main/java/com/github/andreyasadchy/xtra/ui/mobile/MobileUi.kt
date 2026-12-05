@@ -811,6 +811,7 @@ object MobileUi {
                                 channelLogin = video.channelLogin,
                                 channelName = video.channelName,
                                 channelImageURL = video.channelImageURL,
+                                platform = video.platform,
                             ),
                             null,
                         )
@@ -866,6 +867,7 @@ object MobileUi {
                                 title = clip.title,
                                 createdAt = clip.videoCreatedAt ?: clip.createdAt,
                                 animatedPreviewURL = clip.videoAnimatedPreviewURL,
+                                platform = clip.platform,
                             ),
                             offset = offsetMs,
                             ignoreSavedPosition = offsetMs != null,
@@ -879,8 +881,13 @@ object MobileUi {
                 }
             )
             val clipUrl = clip.id?.takeIf { it.isNotBlank() }?.let { id ->
-                clip.channelLogin?.takeIf { it.isNotBlank() }?.let { login -> "https://www.twitch.tv/$login/clip/$id" }
-                    ?: "https://clips.twitch.tv/$id"
+                clip.channelLogin?.takeIf { it.isNotBlank() }?.let { login ->
+                    if (clip.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) {
+                        "https://kick.com/$login/clips/$id"
+                    } else {
+                        "https://www.twitch.tv/$login/clip/$id"
+                    }
+                } ?: "https://clips.twitch.tv/$id"
             }
             if (clipUrl != null) {
                 add(
@@ -898,6 +905,7 @@ object MobileUi {
                                 channelLogin = clip.channelLogin,
                                 channelName = clip.channelName,
                                 channelImageURL = clip.channelImageURL,
+                                platform = clip.platform,
                             ),
                             null,
                         )

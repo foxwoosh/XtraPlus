@@ -43,6 +43,23 @@
             app:layout_constraintTop_toTopOf="parent"
             tools:text="type" />
 
+        <ImageView
+            android:id="@+id/platformBadge"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_platform_badge"
+            android:padding="3.5dp"
+            android:scaleType="fitCenter"
+            android:visibility="gone"
+            android:contentDescription="@null"
+            app:layout_constraintStart_toEndOf="@id/type"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_goneMarginStart="6dp"
+            tools:src="@drawable/ic_platform_kick"
+            tools:visibility="visible" />
+
         <TextView
             android:id="@+id/subOnlyBadge"
             android:layout_width="wrap_content"

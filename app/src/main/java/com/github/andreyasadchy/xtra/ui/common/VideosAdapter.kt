@@ -262,9 +262,23 @@ class VideosAdapter(
                     } else {
                         type.visibility = View.GONE
                     }
-                    bindSubOnlyBadge(item)
-                    if (!item.subOnly && !com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.isKnown(item.id)) {
-                        com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.enqueue(context, item.id)
+                    val showBadge = com.github.andreyasadchy.xtra.platform.PlatformState.isKickUiVisible &&
+                        (com.github.andreyasadchy.xtra.platform.PlatformState.shouldShowPlatformBadges ||
+                            item.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK)
+                    platformBadge.visibility = if (showBadge) View.VISIBLE else View.GONE
+                    if (showBadge) {
+                        platformBadge.setImageResource(
+                            if (item.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) R.drawable.ic_platform_kick
+                            else R.drawable.ic_platform_twitch
+                        )
+                    }
+                    if (item.platform == com.github.andreyasadchy.xtra.platform.Platform.TWITCH) {
+                        bindSubOnlyBadge(item)
+                        if (!item.subOnly && !com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.isKnown(item.id)) {
+                            com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.enqueue(context, item.id)
+                        }
+                    } else {
+                        subOnlyBadge.visibility = View.GONE
                     }
                     if (position != null && item.durationSeconds != null && item.durationSeconds > 0L) {
                         progressBar.progress = (position / (item.durationSeconds * 10)).toInt()
@@ -280,6 +294,7 @@ class VideosAdapter(
                                     channelLogin = item.channelLogin,
                                     channelName = item.channelName,
                                     channelImage = item.channelImage,
+                                    platform = item.platform.wire,
                                 )
                             )
                         }

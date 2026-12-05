@@ -1584,7 +1584,7 @@
     <string name="tv_buffer_reset_done">Pengaturan buffer direset ke default</string>
     <string name="platform_twitch">Twitch</string>
     <string name="platform_kick">Kick</string>
-    <string name="platform_all">Semua</string>
+    <string name="platform_all">Keduanya</string>
     <string name="kick_enabled_title">Tampilkan Kick</string>
     <string name="kick_enabled_summary">Tambahkan Kick di samping Twitch dengan pengalih cepat (Twitch, Kick, Semua)</string>
     <string name="kick_auto_green_theme_title">Tema hijau Kick otomatis</string>

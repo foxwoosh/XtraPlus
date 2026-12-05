@@ -1583,7 +1583,7 @@
     <string name="tv_buffer_reset_done">تمت إعادة تعيين إعدادات التخزين المؤقت إلى الافتراضي</string>
     <string name="platform_twitch">Twitch</string>
     <string name="platform_kick">Kick</string>
-    <string name="platform_all">الكل</string>
+    <string name="platform_all">كلاهما</string>
     <string name="kick_enabled_title">إظهار Kick</string>
     <string name="kick_enabled_summary">إضافة Kick بجانب Twitch مع مبدّل سريع (Twitch و Kick والكل)</string>
     <string name="kick_auto_green_theme_title">لون Kick الأخضر التلقائي</string>

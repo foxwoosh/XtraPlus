@@ -61,6 +61,7 @@ object TvVideoActions {
                             channelLogin = video.channelLogin,
                             channelName = video.channelName,
                             channelImageURL = video.channelImageURL,
+                            platform = video.platform,
                         ),
                         null
                     )

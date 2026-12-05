@@ -1583,7 +1583,7 @@
     <string name="tv_buffer_reset_done">Puffereinstellungen auf Standard zurückgesetzt</string>
     <string name="platform_twitch">Twitch</string>
     <string name="platform_kick">Kick</string>
-    <string name="platform_all">Alle</string>
+    <string name="platform_all">Beide</string>
     <string name="kick_enabled_title">Kick anzeigen</string>
     <string name="kick_enabled_summary">Kick neben Twitch mit schnellem Plattformwechsel anzeigen (Twitch, Kick, Alle)</string>
     <string name="kick_auto_green_theme_title">Automatisches Kick-Grün</string>

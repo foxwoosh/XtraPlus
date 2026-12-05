@@ -209,6 +209,7 @@ class ClipsAdapter(
                                     channelLogin = item.channelLogin,
                                     channelName = item.channelName,
                                     channelImage = item.channelImage,
+                                    platform = item.platform.wire,
                                 )
                             )
                         }

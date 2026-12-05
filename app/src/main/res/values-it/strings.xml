@@ -1583,7 +1583,7 @@
     <string name="tv_buffer_reset_done">Impostazioni del buffer ripristinate ai valori predefiniti</string>
     <string name="platform_twitch">Twitch</string>
     <string name="platform_kick">Kick</string>
-    <string name="platform_all">Tutti</string>
+    <string name="platform_all">Entrambi</string>
     <string name="kick_enabled_title">Mostra Kick</string>
     <string name="kick_enabled_summary">Aggiunge Kick accanto a Twitch con selettore rapido (Twitch, Kick, Tutti)</string>
     <string name="kick_auto_green_theme_title">Tema verde automatico su Kick</string>
