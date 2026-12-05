@@ -126,6 +126,10 @@ dependencies {
     implementation(libs.media3.ui)
     implementation(libs.media3.session)
 
+    // Google Cast sender (mobile UI only, see cast/CastManager)
+    implementation(libs.play.services.cast.framework)
+    implementation(libs.mediarouter)
+
     implementation(libs.coil)
     implementation(libs.coil.compose)
     implementation(libs.coil.gif)

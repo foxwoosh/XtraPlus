@@ -175,6 +175,8 @@ class MainActivity : AppCompatActivity() {
         if (com.github.andreyasadchy.xtra.ui.view.TvUi.isTv(this)) {
             forceDisplaySettings()
         }
+        // Google Cast: only mobile UI + Play services + ExoPlayer + switch on, otherwise no CastContext at all
+        com.github.andreyasadchy.xtra.cast.CastManager.init(this)
         // favorite channels, read before the followed streams are loaded (TV and mobile)
         com.github.andreyasadchy.xtra.ui.tv.TvFavorites.load(this)
         if (resources.getBoolean(R.bool.isTv)) {

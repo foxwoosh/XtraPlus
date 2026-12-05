@@ -44,6 +44,10 @@
         android:supportsRtl="true"
         android:theme="@style/DarkTheme"
         tools:ignore="UnusedAttribute">
+        <!-- Google Cast: read only when cast/CastManager creates the CastContext (mobile UI, Play services, switch on) -->
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="com.github.andreyasadchy.xtra.cast.CastOptionsProvider" />
         <activity
             android:name=".ui.main.MainActivity"
             android:launchMode="singleTask"
