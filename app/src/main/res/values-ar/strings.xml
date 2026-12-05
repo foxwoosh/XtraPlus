@@ -453,6 +453,9 @@
     <string name="already_at_live_edge">أنت بالفعل في أقرب نقطة للبث المباشر</string>
     <string name="sync_to_live_ad_unavailable">المزامنة غير متاحة أثناء الإعلان</string>
     <string name="audio_compressor">Audio compressor</string>
+    <string name="player_cast">إرسال</string>
+    <string name="player_cast_summary">إرسال البث المباشر والمقاطع إلى Chromecast أو تلفزيون يدعم Google Cast. يظهر الزر عند العثور على جهاز في الشبكة. لا يتم حظر الإعلانات على التلفزيون.</string>
+    <string name="player_cast_permission">اسمح بالوصول إلى الأجهزة على الشبكة المحلية للعثور على Chromecast</string>
     <string name="subtitles">Subtitles</string>
     <string name="chat_input_toggle">Chat input toggle</string>
     <string name="chat_toggle">Chat toggle</string>

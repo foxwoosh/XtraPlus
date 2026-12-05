@@ -215,6 +215,8 @@ object C {
     const val PLAYER_VOLUME_BUTTON = "player_volumebutton"
     const val PLAYER_AUDIO_COMPRESSOR_BUTTON = "player_audio_compressor_button"
     const val PLAYER_CAST = "player_cast"
+    /** "Devices on local network" was asked once for Cast: after a denial without rationale only the app settings can grant it. */
+    const val PLAYER_CAST_PERMISSION_ASKED = "player_cast_permission_asked"
     const val PLAYER_GAMES_BUTTON = "player_gamesbutton"
     const val PLAYER_VIEWER_LIST = "player_viewerlist"
     const val PLAYER_MENU = "player_menu"

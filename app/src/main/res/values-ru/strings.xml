@@ -453,6 +453,9 @@
     <string name="already_at_live_edge">Уже максимально близко к прямому эфиру</string>
     <string name="sync_to_live_ad_unavailable">Недоступно во время рекламы</string>
     <string name="audio_compressor">Компрессор звука</string>
+    <string name="player_cast">Трансляция</string>
+    <string name="player_cast_summary">Отправка стримов и клипов на Chromecast или телевизор с Google Cast. Кнопка появляется, когда устройство найдено в сети. Реклама на телевизоре не блокируется.</string>
+    <string name="player_cast_permission">Разрешите доступ к устройствам в локальной сети, чтобы найти Chromecast</string>
     <string name="subtitles">Субтитры</string>
     <string name="chat_input_toggle">Переключение ввода чата</string>
     <string name="chat_toggle">Переключение чата</string>

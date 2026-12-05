@@ -453,6 +453,9 @@
     <string name="already_at_live_edge">Bereits so nah wie möglich am Live-Bild</string>
     <string name="sync_to_live_ad_unavailable">Während einer Werbung nicht verfügbar</string>
     <string name="audio_compressor">Audiokompressor</string>
+    <string name="player_cast">Übertragen</string>
+    <string name="player_cast_summary">Streams und Clips an einen Chromecast oder einen Fernseher mit Google Cast senden. Die Schaltfläche erscheint, wenn ein Gerät im Netzwerk gefunden wird. Werbung wird auf dem Fernseher nicht blockiert.</string>
+    <string name="player_cast_permission">Erlaube den Zugriff auf Geräte im lokalen Netzwerk, um Chromecast zu finden</string>
     <string name="subtitles">Untertitel</string>
     <string name="chat_input_toggle">Chateingabe umschalten</string>
     <string name="chat_toggle">Chat umschalten</string>

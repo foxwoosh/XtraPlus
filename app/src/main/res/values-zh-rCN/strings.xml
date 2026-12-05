@@ -453,6 +453,9 @@
     <string name="already_at_live_edge">已处于最接近直播的位置</string>
     <string name="sync_to_live_ad_unavailable">广告期间无法同步到直播</string>
     <string name="audio_compressor">Audio compressor</string>
+    <string name="player_cast">投屏</string>
+    <string name="player_cast_summary">将直播和剪辑发送到 Chromecast 或支持 Google Cast 的电视。在网络中发现设备时显示按钮。电视上的广告不会被屏蔽。</string>
+    <string name="player_cast_permission">请允许访问本地网络中的设备以查找 Chromecast</string>
     <string name="subtitles">Subtitles</string>
     <string name="chat_input_toggle">Chat input toggle</string>
     <string name="chat_toggle">Chat toggle</string>

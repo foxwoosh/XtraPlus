@@ -453,6 +453,9 @@
     <string name="already_at_live_edge">Xa estás o máis preto posible do directo</string>
     <string name="sync_to_live_ad_unavailable">Non dispoñible durante un anuncio</string>
     <string name="audio_compressor">Compresor de audio</string>
+    <string name="player_cast">Emitir</string>
+    <string name="player_cast_summary">Envía directos e clips a un Chromecast ou a unha TV con Google Cast. O botón aparece cando se atopa un dispositivo na rede. Os anuncios non se bloquean na TV.</string>
+    <string name="player_cast_permission">Permite o acceso aos dispositivos da rede local para atopar Chromecast</string>
     <string name="subtitles">Subtítulos</string>
     <string name="chat_input_toggle">Alternar entrada de chat</string>
     <string name="chat_toggle">Alternar chat</string>

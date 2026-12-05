@@ -453,6 +453,9 @@
     <string name="already_at_live_edge">すでにライブに最も近い位置です</string>
     <string name="sync_to_live_ad_unavailable">広告中はライブ同期できません</string>
     <string name="audio_compressor">オーディオコンプレッサー</string>
+    <string name="player_cast">キャスト</string>
+    <string name="player_cast_summary">ストリームとクリップを Chromecast または Google Cast 対応テレビに送信します。ネットワーク上でデバイスが見つかるとボタンが表示されます。テレビでは広告はブロックされません。</string>
+    <string name="player_cast_permission">Chromecast を見つけるには、ローカル ネットワーク上のデバイスへのアクセスを許可してください</string>
     <string name="subtitles">サブタイトル</string>
     <string name="chat_input_toggle">チャット入力切り替え</string>
     <string name="chat_toggle">チャット切り替え</string>

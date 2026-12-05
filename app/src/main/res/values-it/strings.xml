@@ -453,6 +453,9 @@
     <string name="already_at_live_edge">Già il più vicino possibile alla diretta</string>
     <string name="sync_to_live_ad_unavailable">Non disponibile durante una pubblicità</string>
     <string name="audio_compressor">Audio compressor</string>
+    <string name="player_cast">Trasmetti</string>
+    <string name="player_cast_summary">Invia stream e clip a un Chromecast o a una TV con Google Cast. Il pulsante appare quando viene trovato un dispositivo in rete. Le pubblicità non vengono bloccate sulla TV.</string>
+    <string name="player_cast_permission">Consenti l\'accesso ai dispositivi della rete locale per trovare Chromecast</string>
     <string name="subtitles">Subtitles</string>
     <string name="chat_input_toggle">Chat input toggle</string>
     <string name="chat_toggle">Chat toggle</string>

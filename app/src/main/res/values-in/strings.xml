@@ -454,6 +454,9 @@
     <string name="already_at_live_edge">Sudah sedekat mungkin dengan siaran langsung</string>
     <string name="sync_to_live_ad_unavailable">Tidak tersedia selama iklan</string>
     <string name="audio_compressor">Audio compressor</string>
+    <string name="player_cast">Transmisikan</string>
+    <string name="player_cast_summary">Kirim streaming dan klip ke Chromecast atau TV dengan Google Cast. Tombol muncul saat perangkat ditemukan di jaringan. Iklan tidak diblokir di TV.</string>
+    <string name="player_cast_permission">Izinkan akses ke perangkat di jaringan lokal untuk menemukan Chromecast</string>
     <string name="subtitles">Subtitles</string>
     <string name="chat_input_toggle">Chat input toggle</string>
     <string name="chat_toggle">Chat toggle</string>

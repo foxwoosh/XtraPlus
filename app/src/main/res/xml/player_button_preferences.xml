@@ -205,6 +205,15 @@
         android:icon="@drawable/baseline_audio_compressor_on_24dp"
         app:singleLineTitle="false" />
 
+    <!-- Google Cast: phone only (TV_HIDDEN_KEYS), hidden without Play services (PlayerButtonSettingsFragment) -->
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:icon="@drawable/baseline_cast_black_24"
+        android:key="player_cast"
+        android:summary="@string/player_cast_summary"
+        android:title="@string/player_cast"
+        app:singleLineTitle="false" />
+
     <SwitchPreferenceCompat
         android:defaultValue="false"
         android:key="player_mode"

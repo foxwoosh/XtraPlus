@@ -77,7 +77,9 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.RecyclerView
 import com.github.andreyasadchy.xtra.BuildConfig
 import com.github.andreyasadchy.xtra.R
+import com.github.andreyasadchy.xtra.cast.CastManager
 import com.github.andreyasadchy.xtra.databinding.FragmentPlayerBinding
+import com.google.android.gms.cast.framework.CastButtonFactory
 import com.github.andreyasadchy.xtra.model.VideoQuality
 import com.github.andreyasadchy.xtra.model.ui.Stream
 import com.github.andreyasadchy.xtra.model.ui.Video
@@ -7488,6 +7490,109 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             }
             ensurePlayerLiveEventsLoaded()
             syncTvPollsPredictionsButton()
+        }
+        setupCastButton()
+    }
+
+    private var castStateJob: Job? = null
+    /** The button the Cast SDK was attached to; a new view brings a new button. */
+    private var castButtonSetUp: androidx.mediarouter.app.MediaRouteButton? = null
+    /** "Devices on local network" was just granted: open the device chooser as soon as a device is found. */
+    private var castDialogPending = false
+
+    private val castPermissionLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            castDialogPending = true
+            setupCastButton()
+        } else {
+            context?.let { com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(it, R.string.player_cast_permission, Toast.LENGTH_LONG).show() }
+        }
+    }
+
+    /**
+     * Google Cast button (mobile UI only, see CastManager): streams and clips, shown while a Cast device is on the network.
+     * VODs cannot play on the Default Media Receiver (the VOD CDN allows only twitch.tv origins, segments included),
+     * downloaded videos are local files.
+     * Android 17+ finds devices only with "devices on local network": until it is granted a plain button asks for it.
+     */
+    private fun setupCastButton() {
+        val button = binding.playerControls.cast ?: return
+        val permissionButton = binding.playerControls.castPermission ?: return
+        val activity = activity ?: return
+        val type = playbackService?.type
+        castStateJob?.cancel()
+        if (!CastManager.isEnabled(activity) || (type != BasePlaybackService.STREAM && type != BasePlaybackService.CLIP)) {
+            button.visibility = View.GONE
+            permissionButton.visibility = View.GONE
+            return
+        }
+        if (CastManager.needsLocalNetworkPermission(activity)) {
+            button.visibility = View.GONE
+            permissionButton.visibility = View.VISIBLE
+            permissionButton.setOnClickListener {
+                showController(force = true)
+                requestCastPermission()
+            }
+            return
+        }
+        permissionButton.visibility = View.GONE
+        CastManager.init(activity)
+        castStateJob = viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                try {
+                    collectCastState(activity, button)
+                } finally {
+                    CastManager.stopDiscovery()
+                }
+            }
+        }
+    }
+
+    private fun requestCastPermission() {
+        val activity = activity ?: return
+        val prefs = activity.prefs()
+        val permission = android.Manifest.permission.ACCESS_LOCAL_NETWORK
+        if (prefs.getBoolean(C.PLAYER_CAST_PERMISSION_ASKED, false) &&
+            !shouldShowRequestPermissionRationale(permission)
+        ) {
+            // denied for good: the system shows no dialog anymore, only the app settings can grant it
+            com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(activity, R.string.player_cast_permission, Toast.LENGTH_LONG).show()
+            try {
+                startActivity(
+                    Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                        .setData(android.net.Uri.fromParts("package", activity.packageName, null))
+                )
+            } catch (e: Exception) {
+            }
+            return
+        }
+        prefs.edit { putBoolean(C.PLAYER_CAST_PERMISSION_ASKED, true) }
+        castPermissionLauncher.launch(permission)
+    }
+
+    private suspend fun collectCastState(activity: android.app.Activity, button: androidx.mediarouter.app.MediaRouteButton) {
+        CastManager.connectionState.collect { state ->
+            // the factory needs the CastContext, which exists once the state is known
+            if (state != CastManager.ConnectionState.Unavailable) {
+                CastManager.startDiscovery(activity)
+            }
+            if (castButtonSetUp !== button && state != CastManager.ConnectionState.Unavailable) {
+                try {
+                    CastButtonFactory.setUpMediaRouteButton(activity.applicationContext, button)
+                    castButtonSetUp = button
+                } catch (e: Exception) {
+                }
+            }
+            val visible = castButtonSetUp === button && (state is CastManager.ConnectionState.NotConnected ||
+                    state is CastManager.ConnectionState.Connecting ||
+                    state is CastManager.ConnectionState.Connected)
+            button.visibility = if (visible) View.VISIBLE else View.GONE
+            if (visible && castDialogPending) {
+                castDialogPending = false
+                button.showDialog()
+            }
         }
     }
 

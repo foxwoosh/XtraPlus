@@ -2089,6 +2089,9 @@ class SettingsActivity : AppCompatActivity() {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
                 findPreference<SwitchPreferenceCompat>(C.PLAYER_AUDIO_COMPRESSOR_BUTTON)?.isVisible = false
             }
+            if (!com.github.andreyasadchy.xtra.cast.CastManager.isDeviceSupported(requireContext())) {
+                findPreference<SwitchPreferenceCompat>(C.PLAYER_CAST)?.isVisible = false
+            }
             findPreference<Preference>("player_menu_settings")?.setOnPreferenceClickListener {
                 requireActivity().findViewById<AppBarLayout>(R.id.appBar)?.setExpanded(true)
                 findNavController().navigate(SettingsNavGraphDirections.actionGlobalPlayerMenuSettingsFragment())
@@ -3152,7 +3155,8 @@ class SettingsActivity : AppCompatActivity() {
                         // the settings hidden on this device are not found either
                         if (!it.isVisible ||
                             it.key == C.PLAYER_BUFFER_WARNING ||
-                            (isTvDevice && it.key in MaterialPreferenceFragment.TV_HIDDEN_KEYS)
+                            (isTvDevice && it.key in MaterialPreferenceFragment.TV_HIDDEN_KEYS) ||
+                            (it.key == C.PLAYER_CAST && !com.github.andreyasadchy.xtra.cast.CastManager.isDeviceSupported(requireContext()))
                         ) {
                             return@forEach
                         }

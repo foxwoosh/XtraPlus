@@ -453,6 +453,9 @@
     <string name="already_at_live_edge">Déjà au plus près du direct</string>
     <string name="sync_to_live_ad_unavailable">Recalage indisponible pendant une pub</string>
     <string name="audio_compressor">Compresseur audio</string>
+    <string name="player_cast">Caster</string>
+    <string name="player_cast_summary">Envoyer les streams et les clips vers un Chromecast ou un téléviseur avec Google Cast. Le bouton apparaît lorsqu\'un appareil est détecté sur le réseau. Les publicités ne sont pas bloquées sur le téléviseur.</string>
+    <string name="player_cast_permission">Autorisez l\'accès aux appareils du réseau local pour trouver un Chromecast</string>
     <string name="subtitles">Sous-titres</string>
     <string name="chat_input_toggle">Basculer l\'input du chat</string>
     <string name="chat_toggle">Afficher/Cacher le chat</string>

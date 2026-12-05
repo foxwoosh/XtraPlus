@@ -1,9 +1,13 @@
 package com.github.andreyasadchy.xtra.cast
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.mediarouter.media.MediaRouter
 import com.github.andreyasadchy.xtra.ui.view.TvUi
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.prefs
@@ -94,6 +98,11 @@ object CastManager {
                 isDeviceSupported(context)
     }
 
+    /** Android 17+ finds Cast devices only with "devices on local network" (checked on a Pixel, Android 17). */
+    fun needsLocalNetworkPermission(context: Context): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED
+
     /** Creates the CastContext once, in the background. Pass an activity: the TV check reads its configuration. */
     fun init(context: Context) {
         if (castContext != null || initializing || !isEnabled(context)) return
@@ -130,7 +139,7 @@ object CastManager {
 
     private fun updateConnectionState(state: Int) {
         _connectionState.value = when (state) {
-            CastState.NO_DEVICES_AVAILABLE -> ConnectionState.NoDevices
+            CastState.NO_DEVICES_AVAILABLE -> if (routesAvailable) ConnectionState.NotConnected else ConnectionState.NoDevices
             CastState.NOT_CONNECTED -> ConnectionState.NotConnected
             CastState.CONNECTING -> ConnectionState.Connecting
             CastState.CONNECTED -> ConnectionState.Connected(currentSession()?.castDevice?.friendlyName)
@@ -199,6 +208,56 @@ object CastManager {
             contentKind = CastMediaSpec.Kind.fromKey(customData?.optString(CastMediaSpec.CUSTOM_DATA_KIND)),
             contentId = customData?.optString(CastMediaSpec.CUSTOM_DATA_ID)?.takeIf { it.isNotEmpty() },
         )
+    }
+
+    private var discoveryRouter: MediaRouter? = null
+    /** A Cast device is on the network, according to the routes published to this app. */
+    private var routesAvailable = false
+
+    private val discoveryCallback = object : MediaRouter.Callback() {
+        override fun onRouteAdded(router: MediaRouter, route: MediaRouter.RouteInfo) = updateRoutesAvailable()
+        override fun onRouteRemoved(router: MediaRouter, route: MediaRouter.RouteInfo) = updateRoutesAvailable()
+        override fun onRouteChanged(router: MediaRouter, route: MediaRouter.RouteInfo) = updateRoutesAvailable()
+        override fun onProviderChanged(router: MediaRouter, provider: MediaRouter.ProviderInfo) = updateRoutesAvailable()
+    }
+
+    private fun updateRoutesAvailable() {
+        val selector = castContext?.mergedSelector ?: return
+        val available = discoveryRouter?.isRouteAvailable(selector, 0) == true
+        if (available != routesAvailable) {
+            routesAvailable = available
+            Log.d(TAG, "Cast devices available: $available")
+            castContext?.let { updateConnectionState(it.castState) }
+        }
+    }
+
+    /**
+     * Looks for Cast devices while the player is on screen. Neither a hidden MediaRouteButton nor the CastContext asks for a
+     * scan, and the routes then published to the app do not move CastState away from NO_DEVICES_AVAILABLE (Pixel, Android 17):
+     * the device availability is read from the routes instead.
+     */
+    fun startDiscovery(context: Context) {
+        val selector = castContext?.mergedSelector ?: return
+        if (discoveryRouter != null) return
+        try {
+            discoveryRouter = MediaRouter.getInstance(context.applicationContext).also {
+                // passive discovery only listens for mDNS announcements, which a device sends rarely: an active scan
+                // queries the network (androidx.mediarouter stops it by itself after 30 s, passive discovery goes on)
+                it.addCallback(
+                    selector,
+                    discoveryCallback,
+                    MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY or MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN
+                )
+            }
+            updateRoutesAvailable()
+        } catch (e: Exception) {
+            Log.w(TAG, "Cast discovery failed", e)
+        }
+    }
+
+    fun stopDiscovery() {
+        discoveryRouter?.removeCallback(discoveryCallback)
+        discoveryRouter = null
     }
 
     private fun currentSession(): CastSession? = castContext?.sessionManager?.currentCastSession

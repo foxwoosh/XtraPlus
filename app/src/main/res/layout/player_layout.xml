@@ -283,6 +283,28 @@
             app:tint="@android:color/white"
             tools:visibility="visible" />
 
+        <!-- Google Cast, mobile UI only (no such id in layout-television): shown by PlayerFragment when a device is found -->
+        <androidx.mediarouter.app.MediaRouteButton
+            android:id="@+id/cast"
+            android:layout_width="@dimen/player_button_size"
+            android:layout_height="@dimen/player_button_size"
+            android:background="@drawable/player_control_background"
+            android:contentDescription="@string/player_cast"
+            android:visibility="gone"
+            app:mediaRouteButtonTint="@android:color/white"
+            tools:visibility="visible" />
+
+        <!-- Android 17+ without "devices on local network": asks for it, then gives way to the Cast button -->
+        <ImageButton
+            android:id="@+id/castPermission"
+            android:layout_width="@dimen/player_button_size"
+            android:layout_height="@dimen/player_button_size"
+            android:background="@drawable/player_control_background"
+            android:contentDescription="@string/player_cast"
+            android:src="@drawable/baseline_cast_black_24"
+            android:visibility="gone"
+            app:tint="@android:color/white" />
+
         <ImageButton
             android:id="@+id/quality"
             android:layout_width="@dimen/player_button_size"
