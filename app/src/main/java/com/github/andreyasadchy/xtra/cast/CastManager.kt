@@ -80,6 +80,9 @@ object CastManager {
     private var playServicesAvailable: Boolean? = null
     private var attachedClient: RemoteMediaClient? = null
 
+    /** This app loaded something in the current session: a player opened during it sends its content there too. */
+    var appOwnsSession = false
+
     /** Device side: mobile UI and Play services. Decides whether the switch is shown in the settings. */
     fun isDeviceSupported(context: Context): Boolean {
         if (TvUi.isTv(context)) return false
@@ -179,6 +182,7 @@ object CastManager {
     }
 
     private fun detachSession() {
+        appOwnsSession = false
         detachClient()
         _remotePlayback.value = null
         castContext?.let { updateConnectionState(it.castState) }
@@ -200,6 +204,10 @@ object CastManager {
             return
         }
         val customData = client.mediaInfo?.customData
+        val previous = _remotePlayback.value
+        if (previous?.playerState != status.playerState || previous.idleReason != status.idleReason) {
+            Log.d(TAG, "Receiver state ${status.playerState}, idle reason ${status.idleReason}")
+        }
         _remotePlayback.value = RemotePlayback(
             playerState = status.playerState,
             idleReason = status.idleReason,
@@ -277,6 +285,7 @@ object CastManager {
         return suspendCancellableCoroutine { continuation ->
             try {
                 client.load(request).setResultCallback { result ->
+                    Log.d(TAG, "Load ${spec.contentKind.key}: ${result.status}")
                     if (continuation.isActive) continuation.resume(result.status.isSuccess)
                 }
             } catch (e: Exception) {

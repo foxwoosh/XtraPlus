@@ -476,6 +476,9 @@
     <string name="player_cast">Cast</string>
     <string name="player_cast_summary">Send streams and clips to a Chromecast or a TV with Google Cast. The button appears when a device is found on the network. Ads are not blocked on the TV.</string>
     <string name="player_cast_permission">Allow access to devices on the local network to find Chromecast</string>
+    <string name="player_cast_casting_to">Casting to %1$s</string>
+    <string name="player_cast_casting">Casting</string>
+    <string name="player_cast_failed">Could not send the video to the device</string>
     <string name="subtitles">Subtitles</string>
     <string name="chat_input_toggle">Chat input toggle</string>
     <string name="chat_toggle">Chat toggle</string>

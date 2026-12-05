@@ -456,6 +456,9 @@
     <string name="player_cast">Caster</string>
     <string name="player_cast_summary">Envoyer les streams et les clips vers un Chromecast ou un téléviseur avec Google Cast. Le bouton apparaît lorsqu\'un appareil est détecté sur le réseau. Les publicités ne sont pas bloquées sur le téléviseur.</string>
     <string name="player_cast_permission">Autorisez l\'accès aux appareils du réseau local pour trouver un Chromecast</string>
+    <string name="player_cast_casting_to">Diffusion sur %1$s</string>
+    <string name="player_cast_casting">Diffusion en cours</string>
+    <string name="player_cast_failed">Impossible d\'envoyer la vidéo vers l\'appareil</string>
     <string name="subtitles">Sous-titres</string>
     <string name="chat_input_toggle">Basculer l\'input du chat</string>
     <string name="chat_toggle">Afficher/Cacher le chat</string>

@@ -34,6 +34,8 @@ import androidx.media3.exoplayer.hls.HlsManifest
 import androidx.media3.exoplayer.hls.playlist.HlsMediaPlaylist
 import androidx.navigation.fragment.findNavController
 import com.github.andreyasadchy.xtra.R
+import com.github.andreyasadchy.xtra.cast.CastManager
+import com.github.andreyasadchy.xtra.cast.CastMediaResolver
 import com.github.andreyasadchy.xtra.model.VideoQuality
 import com.github.andreyasadchy.xtra.ui.game.GameMediaFragmentDirections
 import com.github.andreyasadchy.xtra.ui.game.GamePagerFragmentDirections
@@ -140,6 +142,16 @@ class ExoPlayerFragment : PlayerFragment() {
 
     override fun syncPlayPauseButtonVisibility() {
         if (view == null) return
+        if (isCasting) {
+            // the events of the stopped local player can show buttons again
+            hideCastControls()
+            val remote = CastManager.remotePlayback.value
+            binding.playerControls.playPause.setImageResource(
+                if (remote?.isPlaying == true || remote?.isBuffering == true) R.drawable.baseline_pause_black_48 else R.drawable.baseline_play_arrow_black_48
+            )
+            binding.playerControls.playPause.visibility = View.VISIBLE
+            return
+        }
         val player = playbackService?.visiblePlayer ?: playbackService?.player ?: return
         if (Util.shouldShowPlayButton(player)) {
             binding.playerControls.playPause.setImageResource(R.drawable.baseline_play_arrow_black_48)
@@ -506,9 +518,17 @@ class ExoPlayerFragment : PlayerFragment() {
         format.frameRate.takeIf { format.height > 0 && it > 0f }
     }
 
-    override fun isPlayingNow(): Boolean = playbackService?.visiblePlayer?.isPlaying == true
+    override fun isPlayingNow(): Boolean = if (isCasting) {
+        CastManager.remotePlayback.value?.isPlaying == true
+    } else {
+        playbackService?.visiblePlayer?.isPlaying == true
+    }
 
-    override fun isPlayingOrLoading() = playbackService?.visiblePlayer?.playWhenReady == true
+    override fun isPlayingOrLoading() = if (isCasting) {
+        CastManager.remotePlayback.value?.let { it.isPlaying || it.isBuffering } == true
+    } else {
+        playbackService?.visiblePlayer?.playWhenReady == true
+    }
 
     override fun isAdblockSwapping() = playbackService?.isSwapping == true
 
@@ -521,6 +541,7 @@ class ExoPlayerFragment : PlayerFragment() {
     }
 
     override fun resumePlayback() {
+        if (isCasting) return
         playbackService?.resumeAfterDisplayChange()
     }
 
@@ -561,7 +582,19 @@ class ExoPlayerFragment : PlayerFragment() {
         return lines.joinToString("\n")
     }
 
-    override fun getCurrentPosition() = playbackService?.getDisplayPositionMs()
+    override fun getCurrentPosition() = if (isCasting) {
+        castRemoteOfPlayer()?.positionMs
+    } else {
+        playbackService?.getDisplayPositionMs()
+    }
+
+    /** What the Cast device plays, when it is the content of this player. */
+    private fun castRemoteOfPlayer(): CastManager.RemotePlayback? {
+        val content = CastMediaResolver.contentOf(playbackService) ?: return null
+        return CastManager.remotePlayback.value?.takeIf { it.contentKind == content.first && it.contentId == content.second }
+    }
+
+    private val castCanSeek get() = playbackService?.type != BasePlaybackService.STREAM
 
     override fun getLivePictureTime(): Long? {
         val service = playbackService ?: return null
@@ -572,6 +605,7 @@ class ExoPlayerFragment : PlayerFragment() {
     override fun getCurrentSpeed() = playbackService?.player?.playbackParameters?.speed
 
     override fun getCurrentVolume(): Float? {
+        if (isCasting) return CastManager.getVolume()?.toFloat()
         return playbackService?.getCurrentVolume()
     }
 
@@ -580,6 +614,7 @@ class ExoPlayerFragment : PlayerFragment() {
     }
 
     override fun getTotalDuration(): Long? {
+        if (isCasting) return castRemoteOfPlayer()?.durationMs?.takeIf { it > 0 }
         val manifestDuration = (playbackService?.player?.currentManifest as? HlsManifest)?.mediaPlaylist?.durationUs?.div(1000)?.takeIf { it > 0 }
         if (manifestDuration != null) return manifestDuration
         val service = playbackService ?: return null
@@ -594,39 +629,83 @@ class ExoPlayerFragment : PlayerFragment() {
     }
 
     override fun playPause() {
+        if (isCasting) {
+            val remote = castRemoteOfPlayer()
+            when {
+                remote == null -> {}
+                remote.isPlaying || remote.isBuffering -> CastManager.pause()
+                remote.hasFinished -> {
+                    CastManager.seek(0L)
+                    CastManager.play()
+                }
+                else -> CastManager.play()
+            }
+            return
+        }
         playbackService?.togglePause()
         if (isTvLiveTimeline()) updateProgress()
     }
 
     override fun rewind() {
+        if (isCasting) {
+            if (castCanSeek) castSeekBy(-((requireContext().prefs().getString(C.PLAYER_REWIND, "10")?.toLongOrNull() ?: 10L).coerceIn(1L, 3600L) * 1000L))
+            return
+        }
         playbackService?.seekBack()
         if (isTvLiveTimeline()) updateTvLiveTimeline()
     }
 
     override fun fastForward() {
+        if (isCasting) {
+            if (castCanSeek) castSeekBy((requireContext().prefs().getString(C.PLAYER_FORWARD, "10")?.toLongOrNull() ?: 10L).coerceIn(1L, 3600L) * 1000L)
+            return
+        }
         playbackService?.seekForward()
         if (isTvLiveTimeline()) updateTvLiveTimeline()
     }
 
+    private fun castSeekBy(deltaMs: Long) {
+        val remote = castRemoteOfPlayer() ?: return
+        val target = (remote.positionMs + deltaMs).coerceAtLeast(0L)
+        CastManager.seek(if (remote.durationMs > 0) target.coerceAtMost(remote.durationMs) else target)
+    }
+
     override fun seek(position: Long) {
+        if (isCasting) {
+            if (castCanSeek) CastManager.seek(position)
+            return
+        }
         playbackService?.seekTo(position)
         if (isTvLiveTimeline()) updateTvLiveTimeline()
     }
 
     override fun seekToLivePosition() {
+        if (isCasting) return
         playbackService?.seekToDefaultPosition()
         if (isTvLiveTimeline()) updateTvLiveTimeline()
     }
 
     override fun setPlaybackSpeed(speed: Float) {
+        if (isCasting) {
+            if (castCanSeek) CastManager.setPlaybackRate(speed)
+            return
+        }
         playbackService?.updateStreamPlaybackSpeed(speed)
     }
 
     override fun changeVolume(volume: Float) {
+        if (isCasting) {
+            CastManager.setVolume(volume.toDouble())
+            return
+        }
         playbackService?.changeVolume(volume)
     }
 
     override fun updateProgress() {
+        if (isCasting) {
+            updateCastProgress()
+            return
+        }
         if (isTvLiveTimeline()) {
             updateTvLiveTimeline()
             with(binding.playerControls) {
@@ -675,7 +754,25 @@ class ExoPlayerFragment : PlayerFragment() {
         }
     }
 
+    /** Remote mode: the timeline follows the Cast device (refreshed by its progress updates, about every second). */
+    private fun updateCastProgress() {
+        hideCastControls()
+        with(binding.playerControls) {
+            root.removeCallbacks(updateProgressAction)
+            if (playbackService?.type == BasePlaybackService.STREAM || progressBar.isPressed) return
+            val remote = castRemoteOfPlayer() ?: return
+            if (remote.durationMs > 0) {
+                progressBar.setDuration(remote.durationMs)
+                duration.text = DateUtils.formatElapsedTime(remote.durationMs / 1000)
+            }
+            position.text = DateUtils.formatElapsedTime(remote.positionMs / 1000)
+            progressBar.setPosition(remote.positionMs)
+            progressBar.setBufferedPosition(remote.positionMs)
+        }
+    }
+
     override fun restartPlayer() {
+        if (isCasting) return
         playbackService?.restartPlayer()
     }
 
@@ -806,10 +903,12 @@ class ExoPlayerFragment : PlayerFragment() {
     }
 
     override fun changeQuality(selectedQuality: VideoQuality?) {
+        if (isCasting) return
         playbackService?.changeQuality(selectedQuality)
     }
 
     override fun startAudioOnly() {
+        if (isCasting) return
         if (playbackService != null) {
             playbackService?.startAudioOnly()
             playbackService?.setSleepTimer((activity as? MainActivity)?.getSleepTimerTimeLeft() ?: 0)

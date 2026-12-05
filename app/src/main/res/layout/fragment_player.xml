@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/playerBackground"
     android:layout_width="match_parent"
@@ -41,6 +42,41 @@
                     android:visibility="gone" />
 
             </androidx.media3.ui.AspectRatioFrameLayout>
+
+            <!-- Google Cast (mobile UI only): over the stopped local video while it plays on a Cast device -->
+            <FrameLayout
+                android:id="@+id/castOverlay"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@android:color/black"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/castOverlayImage"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:alpha="0.35"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop" />
+
+                <!-- hidden while the controls are shown (PlayerFragment.onTvControllerVisibility) -->
+                <TextView
+                    android:id="@+id/castOverlayText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:drawablePadding="8dp"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="16dp"
+                    android:shadowColor="#E6000000"
+                    android:shadowDy="2"
+                    android:shadowRadius="8"
+                    android:textColor="@android:color/white"
+                    android:textSize="16sp"
+                    app:drawableStartCompat="@drawable/baseline_cast_black_24"
+                    app:drawableTint="@android:color/white" />
+
+            </FrameLayout>
 
             <androidx.media3.ui.SubtitleView
                 android:id="@+id/subtitleView"

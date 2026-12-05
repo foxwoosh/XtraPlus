@@ -4460,6 +4460,8 @@ class MainActivity : AppCompatActivity() {
             viewModel.sleepTimer = Timer().apply {
                 schedule(duration) {
                     lifecycleScope.launch {
+                        // the sleep timer stops what plays, on a Cast device too (closing the player alone keeps it)
+                        com.github.andreyasadchy.xtra.cast.CastManager.endSession(stopCasting = true)
                         if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
                             (playerFragment as? PlayerFragment)?.also {
                                 it.minimize()

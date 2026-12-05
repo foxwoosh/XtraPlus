@@ -65,6 +65,15 @@ abstract class BasePlaybackService : LifecycleService() {
     var started = false
     var loaded = false
 
+    /** The video plays on a Cast device, this player is its remote (ExoPlayer engine only). */
+    var castActive = false
+        protected set
+
+    open fun enterCastMode() {}
+
+    /** [resumePositionMs] null: back without playing locally (the player closes). */
+    open fun exitCastMode(resumePositionMs: Long?) {}
+
     private var saveStateJob: kotlinx.coroutines.Job? = null
 
     protected fun cancelPendingStateSave() {

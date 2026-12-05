@@ -457,6 +457,9 @@
     <string name="player_cast">Yayınla</string>
     <string name="player_cast_summary">Yayınları ve klipleri Chromecast\'e veya Google Cast destekli bir TV\'ye gönderin. Ağda bir cihaz bulunduğunda düğme görünür. TV\'de reklamlar engellenmez.</string>
     <string name="player_cast_permission">Chromecast\'i bulmak için yerel ağdaki cihazlara erişime izin verin</string>
+    <string name="player_cast_casting_to">%1$s cihazına yayınlanıyor</string>
+    <string name="player_cast_casting">Yayınlanıyor</string>
+    <string name="player_cast_failed">Video cihaza gönderilemedi</string>
     <string name="subtitles">Altyazılar</string>
     <string name="chat_input_toggle">Sohbet girişi aç/kapat</string>
     <string name="chat_toggle">Sohbet aç/kapat</string>

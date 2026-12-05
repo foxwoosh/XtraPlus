@@ -456,6 +456,9 @@
     <string name="player_cast">Emitir</string>
     <string name="player_cast_summary">Envía directos e clips a un Chromecast ou a unha TV con Google Cast. O botón aparece cando se atopa un dispositivo na rede. Os anuncios non se bloquean na TV.</string>
     <string name="player_cast_permission">Permite o acceso aos dispositivos da rede local para atopar Chromecast</string>
+    <string name="player_cast_casting_to">Emitindo en %1$s</string>
+    <string name="player_cast_casting">Emitindo</string>
+    <string name="player_cast_failed">Non se puido enviar o vídeo ao dispositivo</string>
     <string name="subtitles">Subtítulos</string>
     <string name="chat_input_toggle">Alternar entrada de chat</string>
     <string name="chat_toggle">Alternar chat</string>

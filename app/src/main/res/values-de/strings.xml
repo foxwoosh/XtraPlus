@@ -456,6 +456,9 @@
     <string name="player_cast">Übertragen</string>
     <string name="player_cast_summary">Streams und Clips an einen Chromecast oder einen Fernseher mit Google Cast senden. Die Schaltfläche erscheint, wenn ein Gerät im Netzwerk gefunden wird. Werbung wird auf dem Fernseher nicht blockiert.</string>
     <string name="player_cast_permission">Erlaube den Zugriff auf Geräte im lokalen Netzwerk, um Chromecast zu finden</string>
+    <string name="player_cast_casting_to">Wird übertragen auf %1$s</string>
+    <string name="player_cast_casting">Wird übertragen</string>
+    <string name="player_cast_failed">Das Video konnte nicht an das Gerät gesendet werden</string>
     <string name="subtitles">Untertitel</string>
     <string name="chat_input_toggle">Chateingabe umschalten</string>
     <string name="chat_toggle">Chat umschalten</string>

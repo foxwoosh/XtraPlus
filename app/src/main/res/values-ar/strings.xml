@@ -456,6 +456,9 @@
     <string name="player_cast">إرسال</string>
     <string name="player_cast_summary">إرسال البث المباشر والمقاطع إلى Chromecast أو تلفزيون يدعم Google Cast. يظهر الزر عند العثور على جهاز في الشبكة. لا يتم حظر الإعلانات على التلفزيون.</string>
     <string name="player_cast_permission">اسمح بالوصول إلى الأجهزة على الشبكة المحلية للعثور على Chromecast</string>
+    <string name="player_cast_casting_to">جارٍ الإرسال إلى %1$s</string>
+    <string name="player_cast_casting">جارٍ الإرسال</string>
+    <string name="player_cast_failed">تعذّر إرسال الفيديو إلى الجهاز</string>
     <string name="subtitles">Subtitles</string>
     <string name="chat_input_toggle">Chat input toggle</string>
     <string name="chat_toggle">Chat toggle</string>

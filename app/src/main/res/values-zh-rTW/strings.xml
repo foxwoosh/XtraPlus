@@ -456,6 +456,9 @@
     <string name="player_cast">投放</string>
     <string name="player_cast_summary">將直播和剪輯傳送到 Chromecast 或支援 Google Cast 的電視。在網路中找到裝置時會顯示按鈕。電視上的廣告不會被封鎖。</string>
     <string name="player_cast_permission">請允許存取區域網路中的裝置以尋找 Chromecast</string>
+    <string name="player_cast_casting_to">正在投放到 %1$s</string>
+    <string name="player_cast_casting">正在投放</string>
+    <string name="player_cast_failed">無法將影片傳送到裝置</string>
     <string name="subtitles">字幕</string>
     <string name="chat_input_toggle">聊天輸入切換</string>
     <string name="chat_toggle">聊天切換</string>

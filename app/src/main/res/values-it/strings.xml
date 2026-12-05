@@ -456,6 +456,9 @@
     <string name="player_cast">Trasmetti</string>
     <string name="player_cast_summary">Invia stream e clip a un Chromecast o a una TV con Google Cast. Il pulsante appare quando viene trovato un dispositivo in rete. Le pubblicità non vengono bloccate sulla TV.</string>
     <string name="player_cast_permission">Consenti l\'accesso ai dispositivi della rete locale per trovare Chromecast</string>
+    <string name="player_cast_casting_to">Trasmissione su %1$s</string>
+    <string name="player_cast_casting">Trasmissione in corso</string>
+    <string name="player_cast_failed">Impossibile inviare il video al dispositivo</string>
     <string name="subtitles">Subtitles</string>
     <string name="chat_input_toggle">Chat input toggle</string>
     <string name="chat_toggle">Chat toggle</string>

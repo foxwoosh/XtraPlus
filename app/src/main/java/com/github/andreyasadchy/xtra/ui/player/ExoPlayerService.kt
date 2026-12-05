@@ -30,6 +30,7 @@ import android.util.Base64
 import android.view.KeyEvent
 import android.widget.Toast
 import androidx.annotation.OptIn
+import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.net.toUri
@@ -304,6 +305,10 @@ class ExoPlayerService : BasePlaybackService() {
     val isIntentionallyPausedOrStopped: Boolean
         get() = intentionalStopOrPause || streamEnded
 
+    /** No local video: chat only, or the video plays on a Cast device (the player is its remote). */
+    private val localVideoOff: Boolean
+        get() = castActive || quality?.name == VideoQuality.CHAT_ONLY_QUALITY
+
     interface Listener {
         fun started()
         fun loaded()
@@ -539,7 +544,7 @@ class ExoPlayerService : BasePlaybackService() {
      * immune to local Android TV clock skew and physically lower-bounded by already-buffered media (>= 0 ms).
      */
     fun getLiveLatencyMs(): Long? {
-        if (type != STREAM || quality?.name == VideoQuality.CHAT_ONLY_QUALITY) return null
+        if (type != STREAM || localVideoOff) return null
         val active = visiblePlayer ?: return null
         val timeline = active.currentTimeline
         if (timeline.isEmpty || active.currentMediaItemIndex !in 0 until timeline.windowCount) return null
@@ -1518,7 +1523,7 @@ class ExoPlayerService : BasePlaybackService() {
                 if (generation != streamGeneration || !created || !started || type != STREAM ||
                     intentionalStopOrPause || streamEnded || experimentalVodActive ||
                     !TvExperimentalAdblock.isExperimentalEnabled(this@ExoPlayerService) ||
-                    channelLogin != login || quality?.name == VideoQuality.CHAT_ONLY_QUALITY
+                    channelLogin != login || localVideoOff
                 ) {
                     return@launch
                 }
@@ -2056,7 +2061,7 @@ class ExoPlayerService : BasePlaybackService() {
                     player.prepare()
                     player.playWhenReady = !restorePauseState || !paused
                 }
-            } else if (type == STREAM && !waitingIntegrity && !intentionalStopOrPause && !streamEnded && quality?.name != VideoQuality.CHAT_ONLY_QUALITY) {
+            } else if (type == STREAM && !waitingIntegrity && !intentionalStopOrPause && !streamEnded && !localVideoOff) {
                 scheduleLiveRecovery(streamGeneration, channelLogin)
             }
         }
@@ -3438,7 +3443,7 @@ class ExoPlayerService : BasePlaybackService() {
     fun shouldHidePlayerSurface(): Boolean {
         return videoHidden ||
             quality?.name == VideoQuality.AUDIO_ONLY_QUALITY ||
-            quality?.name == VideoQuality.CHAT_ONLY_QUALITY
+            localVideoOff
     }
 
     /**
@@ -4353,7 +4358,7 @@ class ExoPlayerService : BasePlaybackService() {
         } else {
             0L
         }
-        if (type == STREAM && quality?.name != VideoQuality.CHAT_ONLY_QUALITY &&
+        if (type == STREAM && !localVideoOff &&
             !experimentalVodActive && pausedAt > 0L
         ) {
             val active = visiblePlayer
@@ -4401,7 +4406,7 @@ class ExoPlayerService : BasePlaybackService() {
             sp.play()
         }
         val p = player ?: return
-        if (type == STREAM && quality?.name != VideoQuality.CHAT_ONLY_QUALITY) {
+        if (type == STREAM && !localVideoOff) {
             if (p.currentMediaItem == null) {
                 restartPlayer()
                 return
@@ -4615,7 +4620,7 @@ class ExoPlayerService : BasePlaybackService() {
             expWasRewoundBeforePause = false
             experimentalVodUserRewound = false
             player?.seekTo(getExperimentalLiveEdgeMs())
-            if (visiblePlayer?.playWhenReady == false && quality?.name != VideoQuality.CHAT_ONLY_QUALITY) {
+            if (visiblePlayer?.playWhenReady == false && !localVideoOff) {
                 play()
             }
             return
@@ -4624,7 +4629,7 @@ class ExoPlayerService : BasePlaybackService() {
             secondaryPlayer?.seekToDefaultPosition()
         }
         player?.seekToDefaultPosition()
-        if (type == STREAM && visiblePlayer?.playWhenReady == false && quality?.name != VideoQuality.CHAT_ONLY_QUALITY) {
+        if (type == STREAM && visiblePlayer?.playWhenReady == false && !localVideoOff) {
             play()
         }
     }
@@ -4646,7 +4651,7 @@ class ExoPlayerService : BasePlaybackService() {
     fun syncToClosestLiveEdge(): LiveSyncOutcome {
         if (type != STREAM) return LiveSyncOutcome.ALREADY_AT_EDGE
         if (isAdBreakActive()) return LiveSyncOutcome.BLOCKED_BY_AD
-        val wasPaused = visiblePlayer?.playWhenReady == false && quality?.name != VideoQuality.CHAT_ONLY_QUALITY
+        val wasPaused = visiblePlayer?.playWhenReady == false && !localVideoOff
         val hadNonNormalSpeed = player?.playbackParameters?.speed != 1f
         val wasTimeShifted = liveTimeShiftedBehindMs > 0L || livePausedAtElapsedMs > 0L || experimentalVodUserRewound
         if (hadNonNormalSpeed) {
@@ -4763,8 +4768,69 @@ class ExoPlayerService : BasePlaybackService() {
         }?.joinToString("\n")
     }
 
+    /**
+     * The video goes to a Cast device: the local players stop as in "chat only" (no recovery, no restart, no ad blocker
+     * jobs), the media session and the notification give way to the ones of the Cast SDK. The chat goes on.
+     */
+    override fun enterCastMode() {
+        if (castActive) return
+        castActive = true
+        savePosition()
+        clearLivePauseState()
+        intentionalStopOrPause = true
+        streamGeneration++
+        liveRecoveryJob?.cancel()
+        liveRecoveryJob = null
+        experimentalVodUpgradeJob?.cancel()
+        experimentalVodUpgradeJob = null
+        freezeWatchJob?.cancel()
+        freezeWatchJob = null
+        adDelayJob?.cancel()
+        adDelayJob = null
+        videoSwapRetryJob?.cancel()
+        videoSwapRetryJob = null
+        vodSeekSaveHandler.removeCallbacks(vodSeekSaveRunnable)
+        if (secondaryPlayer != null) {
+            stopSecondaryPlayer(restoreMainPlayer = false)
+        }
+        playingAds = false
+        player?.playWhenReady = false
+        player?.stop()
+        session?.isActive = false
+        pendingNotificationJob?.cancel()
+        pendingNotificationJob = null
+        lastNotificationKey = null
+        lastPlaybackStateKey = null
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        notificationManager?.cancel(NOTIFICATION_ID)
+    }
+
+    /**
+     * Back from the Cast device. [resumePositionMs] null: the player was closed, nothing plays locally.
+     * Otherwise a stream starts again at the live edge, a clip or a VOD at [resumePositionMs].
+     */
+    override fun exitCastMode(resumePositionMs: Long?) {
+        if (!castActive) return
+        castActive = false
+        session?.isActive = true
+        if (resumePositionMs == null || quality?.name == VideoQuality.CHAT_ONLY_QUALITY) {
+            return
+        }
+        intentionalStopOrPause = false
+        if (type == STREAM) {
+            restartPlayer()
+        } else {
+            player?.let { player ->
+                if (player.currentMediaItem == null) return
+                player.prepare()
+                player.seekTo(resumePositionMs.coerceAtLeast(0L))
+                player.playWhenReady = true
+            }
+        }
+    }
+
     fun restartPlayer(fromAutoRecovery: Boolean = false) {
-        if (quality?.name != VideoQuality.CHAT_ONLY_QUALITY) {
+        if (!localVideoOff) {
             clearLivePauseState()
             intentionalStopOrPause = false
             streamEnded = false
@@ -4819,7 +4885,7 @@ class ExoPlayerService : BasePlaybackService() {
         checkOfflineImmediately: Boolean = false,
     ) {
         if (login.isNullOrBlank() || type != STREAM || intentionalStopOrPause || streamEnded ||
-            waitingIntegrity || quality?.name == VideoQuality.CHAT_ONLY_QUALITY
+            waitingIntegrity || localVideoOff
         ) {
             return
         }
@@ -4837,7 +4903,7 @@ class ExoPlayerService : BasePlaybackService() {
             var waitedOffline = 0
             while (!isNetworkValidated() && waitedOffline < 20) {
                 if (!created || !started || generation != streamGeneration || channelLogin != login ||
-                    type != STREAM || intentionalStopOrPause || streamEnded || quality?.name == VideoQuality.CHAT_ONLY_QUALITY
+                    type != STREAM || intentionalStopOrPause || streamEnded || localVideoOff
                 ) {
                     return@launch
                 }
@@ -4845,7 +4911,7 @@ class ExoPlayerService : BasePlaybackService() {
                 waitedOffline++
             }
             if (!created || !started || generation != streamGeneration || channelLogin != login ||
-                type != STREAM || intentionalStopOrPause || streamEnded || quality?.name == VideoQuality.CHAT_ONLY_QUALITY
+                type != STREAM || intentionalStopOrPause || streamEnded || localVideoOff
             ) {
                 return@launch
             }
@@ -4872,7 +4938,7 @@ class ExoPlayerService : BasePlaybackService() {
                 }
             }
             if (!created || !started || generation != streamGeneration || channelLogin != login ||
-                type != STREAM || intentionalStopOrPause || streamEnded || quality?.name == VideoQuality.CHAT_ONLY_QUALITY
+                type != STREAM || intentionalStopOrPause || streamEnded || localVideoOff
             ) {
                 return@launch
             }
@@ -4911,7 +4977,7 @@ class ExoPlayerService : BasePlaybackService() {
 
             while (true) {
                 if (!created || !started || type != STREAM || intentionalStopOrPause || streamEnded ||
-                    quality?.name == VideoQuality.CHAT_ONLY_QUALITY ||
+                    localVideoOff ||
                     com.github.andreyasadchy.xtra.ui.tv.TvPlaybackSignals.leaveMuted
                 ) {
                     resetCounters()
@@ -4922,7 +4988,7 @@ class ExoPlayerService : BasePlaybackService() {
                 delay(1000L)
                 if (!created || !started || type != STREAM || intentionalStopOrPause || streamEnded ||
                     waitingIntegrity || loadingStreamCount > 0 ||
-                    quality?.name == VideoQuality.CHAT_ONLY_QUALITY ||
+                    localVideoOff ||
                     com.github.andreyasadchy.xtra.ui.tv.TvPlaybackSignals.leaveMuted ||
                     playingAds || videoSwapActive || proxyMediaPlaylist || hidden ||
                     adDelayJob?.isActive == true || secondaryLoadJob?.isActive == true ||
@@ -5416,6 +5482,8 @@ class ExoPlayerService : BasePlaybackService() {
     private var pendingNotificationJob: Job? = null
 
     private fun sendNotification(bitmap: Bitmap?) {
+        // casting: the Cast SDK shows its own notification
+        if (castActive) return
         (secondaryPlayer ?: player)?.let { player ->
             val showChronometer = !isTvDevice && !player.isCurrentMediaItemLive && player.isPlaying && player.playbackParameters.speed == 1f
             val key = listOf(
@@ -5557,6 +5625,10 @@ class ExoPlayerService : BasePlaybackService() {
             sleepTimer = Timer().apply {
                 schedule(duration) {
                     Handler(Looper.getMainLooper()).post {
+                        if (castActive) {
+                            // the sleep timer stops what plays, on the Cast device too
+                            com.github.andreyasadchy.xtra.cast.CastManager.endSession(stopCasting = true)
+                        }
                         intentionalStopOrPause = true
                         liveRecoveryJob?.cancel()
                         liveRecoveryJob = null
@@ -5574,7 +5646,8 @@ class ExoPlayerService : BasePlaybackService() {
 
     fun setStopServiceTimer(start: Boolean) {
         if (start) {
-            if (stopServiceTimer == null && player?.isPlaying == false) {
+            // casting: the player screen comes back to the remote, the service keeps what plays
+            if (stopServiceTimer == null && player?.isPlaying == false && !castActive) {
                 stopServiceTimer = Timer().apply {
                     schedule(600000) {
                         Handler(Looper.getMainLooper()).post {
@@ -5847,6 +5920,7 @@ class ExoPlayerService : BasePlaybackService() {
         session?.release()
         session = null
         notificationManager?.cancel(NOTIFICATION_ID)
+        castActive = false
         created = false
         started = false
         loaded = false

@@ -456,6 +456,9 @@
     <string name="player_cast">Przesyłaj</string>
     <string name="player_cast_summary">Wysyłaj streamy i klipy na Chromecasta lub telewizor z Google Cast. Przycisk pojawia się, gdy w sieci zostanie znalezione urządzenie. Reklamy na telewizorze nie są blokowane.</string>
     <string name="player_cast_permission">Zezwól na dostęp do urządzeń w sieci lokalnej, aby znaleźć Chromecasta</string>
+    <string name="player_cast_casting_to">Przesyłanie na %1$s</string>
+    <string name="player_cast_casting">Przesyłanie</string>
+    <string name="player_cast_failed">Nie udało się wysłać filmu na urządzenie</string>
     <string name="subtitles">Napisy</string>
     <string name="chat_input_toggle">Przełączanie pola czatu</string>
     <string name="chat_toggle">Przełączanie czatu</string>

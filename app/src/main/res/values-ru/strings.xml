@@ -456,6 +456,9 @@
     <string name="player_cast">Трансляция</string>
     <string name="player_cast_summary">Отправка стримов и клипов на Chromecast или телевизор с Google Cast. Кнопка появляется, когда устройство найдено в сети. Реклама на телевизоре не блокируется.</string>
     <string name="player_cast_permission">Разрешите доступ к устройствам в локальной сети, чтобы найти Chromecast</string>
+    <string name="player_cast_casting_to">Транслируется на %1$s</string>
+    <string name="player_cast_casting">Идёт трансляция</string>
+    <string name="player_cast_failed">Не удалось отправить видео на устройство</string>
     <string name="subtitles">Субтитры</string>
     <string name="chat_input_toggle">Переключение ввода чата</string>
     <string name="chat_toggle">Переключение чата</string>
