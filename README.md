@@ -38,6 +38,7 @@ Or grab the APK directly from the [Releases](https://github.com/razeNFR/XtraPlus
 ### Modernized Mobile Experience
 - **Material 3 Mobile UI**: Clean Dark, **AMOLED** (pure black), Light, and Dynamic themes paired with an independent **Accent color** (tinting streamer names, switches, tabs, navigation bar, and a subtle top ambient glow).
 - **Touch-First Controls**: Modernized player HUD with quality/viewer/uptime pills, **Live DVR rewind**, native Material 3 Bottom Sheets (Accounts, Adblock & Proxies, Polls, Channel Points, Stats), long-press quick actions everywhere, and uninterrupted playback when browsing settings or switching apps.
+- **Chromecast / Google Cast**: Send live streams and clips to a Chromecast or Google Cast TV and use the phone as the remote, with chat; playback continues on the TV with an in-app mini controller after closing the player.
 
 ## Log in
 

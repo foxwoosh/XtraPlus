@@ -7540,7 +7540,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         val activity = activity ?: return
         val type = playbackService?.type
         castStateJob?.cancel()
-        if (!CastManager.isEnabled(activity) || (type != BasePlaybackService.STREAM && type != BasePlaybackService.CLIP)) {
+        if (!CastManager.isEnabled(activity) || com.github.andreyasadchy.xtra.cast.CastMediaSpec.Kind.forPlaybackType(type) == null) {
             button.visibility = View.GONE
             permissionButton.visibility = View.GONE
             if (isCasting) {

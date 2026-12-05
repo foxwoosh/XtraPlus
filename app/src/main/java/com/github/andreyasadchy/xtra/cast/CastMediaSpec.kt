@@ -1,5 +1,7 @@
 package com.github.andreyasadchy.xtra.cast
 
+import com.github.andreyasadchy.xtra.ui.player.BasePlaybackService
+
 /**
  * What to play on the Cast receiver, without Android or Cast SDK classes so it can be unit tested.
  * Turned into a MediaInfo by [CastManager].
@@ -23,6 +25,16 @@ data class CastMediaSpec(
 
         companion object {
             fun fromKey(key: String?) = entries.find { it.key == key }
+
+            /**
+             * What a player of this type can send to the receiver, null when the Cast button is hidden: the VOD CDN allows
+             * only twitch.tv origins (segments included), a downloaded video is a local file.
+             */
+            fun forPlaybackType(type: String?) = when (type) {
+                BasePlaybackService.STREAM -> STREAM
+                BasePlaybackService.CLIP -> CLIP
+                else -> null
+            }
         }
     }
 
