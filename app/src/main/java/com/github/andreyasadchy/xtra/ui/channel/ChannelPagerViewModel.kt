@@ -70,6 +70,34 @@ class ChannelPagerViewModel(
 
     fun loadStream(networkLibrary: String?, gqlHeaders: Map<String, String>, helixHeaders: Map<String, String>, enableIntegrity: Boolean) {
         if (_stream.value == null) {
+            if (com.github.andreyasadchy.xtra.platform.Platform.fromWire(args.platform) == com.github.andreyasadchy.xtra.platform.Platform.KICK) {
+                val slug = args.channelLogin?.takeIf { it.isNotBlank() } ?: return
+                viewModelScope.launch {
+                    val module = (com.github.andreyasadchy.xtra.XtraApp.INSTANCE as XtraApp).xtraModule
+                    val info = runCatching { module.kickRepository.getChannel(slug, forceRefresh = true) }.getOrNull() ?: return@launch
+                    _stream.value = info.liveStream ?: Stream(
+                        id = null,
+                        channelId = info.channelId,
+                        channelLogin = info.slug,
+                        channelName = info.username,
+                        channelImageURL = info.avatarUrl,
+                        platform = com.github.andreyasadchy.xtra.platform.Platform.KICK,
+                        kickPlaybackUrl = info.playbackUrl,
+                        kickChatroomId = info.chatroomId,
+                    )
+                    _user.value = User(
+                        id = info.channelId,
+                        login = info.slug,
+                        name = info.username,
+                        profileImageURL = info.avatarUrl,
+                        followerCount = info.followersCount,
+                        bannerImageURL = info.bannerUrl,
+                        isLive = info.isLive,
+                        platform = com.github.andreyasadchy.xtra.platform.Platform.KICK,
+                    )
+                }
+                return
+            }
             viewModelScope.launch {
                 try {
                     val response = graphQLRepository.loadQueryUserChannelPage(networkLibrary, gqlHeaders, args.channelId, if (args.channelId.isNullOrBlank()) args.channelLogin else null)

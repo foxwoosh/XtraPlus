@@ -44,13 +44,14 @@ class StreamsAdapter(
 ) : PagingDataAdapter<Stream, StreamsAdapter.PagingViewHolder>(
     object : DiffUtil.ItemCallback<Stream>() {
         override fun areItemsTheSame(oldItem: Stream, newItem: Stream): Boolean =
-            oldItem.id == newItem.id
+            oldItem.uniqueKey == newItem.uniqueKey
 
         override fun areContentsTheSame(oldItem: Stream, newItem: Stream): Boolean =
             oldItem.viewerCount == newItem.viewerCount &&
                     oldItem.gameName == newItem.gameName &&
                     oldItem.title == newItem.title &&
-                    oldItem.language == newItem.language
+                    oldItem.language == newItem.language &&
+                    oldItem.platform == newItem.platform
     }) {
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
@@ -213,13 +214,19 @@ class StreamsAdapter(
                                     GamePagerFragmentDirections.actionGlobalGamePagerFragment(
                                         gameId = item.gameId,
                                         gameSlug = item.gameSlug,
-                                        gameName = item.gameName
+                                        gameName = item.gameName,
+                                        platform = item.platform.wire,
+                                        kickGameId = if (item.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) item.gameId else null,
+                                        kickGameSlug = if (item.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) item.gameSlug else null,
                                     )
                                 } else {
                                     GameMediaFragmentDirections.actionGlobalGameMediaFragment(
                                         gameId = item.gameId,
                                         gameSlug = item.gameSlug,
-                                        gameName = item.gameName
+                                        gameName = item.gameName,
+                                        platform = item.platform.wire,
+                                        kickGameId = if (item.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) item.gameId else null,
+                                        kickGameSlug = if (item.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) item.gameSlug else null,
                                     )
                                 }
                             )
@@ -252,6 +259,19 @@ class StreamsAdapter(
                     }
                     mobileLiveBadge?.visibility = if (item.thumbnailURL != null) View.VISIBLE else View.GONE
                     thumbnailBottomScrim?.visibility = if (item.thumbnailURL != null) View.VISIBLE else View.GONE
+                    val showPlatformBadge = item.thumbnailURL != null &&
+                        com.github.andreyasadchy.xtra.platform.PlatformState.isKickUiVisible &&
+                        (com.github.andreyasadchy.xtra.platform.PlatformState.shouldShowPlatformBadges ||
+                            item.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK)
+                    if (showPlatformBadge) {
+                        platformBadge.setImageResource(
+                            if (item.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) R.drawable.ic_platform_kick
+                            else R.drawable.ic_platform_twitch
+                        )
+                        platformBadge.visibility = View.VISIBLE
+                    } else {
+                        platformBadge.visibility = View.GONE
+                    }
                     val mobileCols = if (!isTv) {
                         if (context.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT) {
                             context.prefs().getString(C.PORTRAIT_COLUMN_COUNT, "1")?.toIntOrNull() ?: 1

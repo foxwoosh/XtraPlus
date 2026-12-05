@@ -60,6 +60,9 @@ abstract class BasePlaybackService : LifecycleService() {
     var useStreamProxy = false
     var currentStreamProxy = 0
     var skipAccessToken = false
+    var platform: com.github.andreyasadchy.xtra.platform.Platform = com.github.andreyasadchy.xtra.platform.Platform.TWITCH
+    var kickPlaybackUrl: String? = null
+    var kickChatroomId: String? = null
 
     var chatUrl: String? = null
     var started = false
@@ -117,6 +120,9 @@ abstract class BasePlaybackService : LifecycleService() {
             useStreamProxy = savedState.useStreamProxy
             currentStreamProxy = savedState.currentStreamProxy
             skipAccessToken = savedState.skipAccessToken
+            platform = com.github.andreyasadchy.xtra.platform.Platform.fromWire(savedState.platform)
+            kickPlaybackUrl = savedState.kickPlaybackUrl
+            kickChatroomId = savedState.kickChatroomId
         }
     }
 
@@ -162,6 +168,9 @@ abstract class BasePlaybackService : LifecycleService() {
             useStreamProxy = useStreamProxy,
             currentStreamProxy = currentStreamProxy,
             skipAccessToken = skipAccessToken,
+            platform = platform.wire,
+            kickPlaybackUrl = kickPlaybackUrl,
+            kickChatroomId = kickChatroomId,
         )
     }
 

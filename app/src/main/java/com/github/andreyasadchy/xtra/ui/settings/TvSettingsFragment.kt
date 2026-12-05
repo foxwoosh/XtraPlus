@@ -2759,6 +2759,15 @@ class TvSettingsFragment : Fragment() {
                         context.prefs().edit { putBoolean(key, next) }
                         requireActivity().recreate()
                     }
+                    C.KICK_ENABLED -> {
+                        com.github.andreyasadchy.xtra.platform.PlatformState.setKickEnabled(context, next)
+                        (activity as? MainActivity)?.refreshTvNavigationUi()
+                        (activity as? MainActivity)?.refreshTvAmbientColor()
+                    }
+                    C.KICK_AUTO_GREEN_THEME -> {
+                        com.github.andreyasadchy.xtra.platform.PlatformState.setKickAutoGreenTheme(context, next)
+                        (activity as? MainActivity)?.refreshTvAmbientColor()
+                    }
                     else -> {
                         context.prefs().edit { putBoolean(key, next) }
                         if (key == C.TV_COMPACT_RAIL || key == C.TV_HIDE_MENU_STATS) {
@@ -2867,6 +2876,9 @@ class TvSettingsFragment : Fragment() {
 
     private fun handleActionClick(context: Context, item: PrefNode.Item) {
         when (item.key) {
+            "kick_account" -> {
+                context.startActivity(Intent(context, com.github.andreyasadchy.xtra.ui.login.KickLoginActivity::class.java))
+            }
             C.PLAYER_BUFFER_RESET -> {
                 BufferPresets.resetToDefault(context.prefs())
                 com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(

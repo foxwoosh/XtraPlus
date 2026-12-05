@@ -49,6 +49,20 @@ class ChannelClipsViewModel(
         Pager(
             PagingConfig(pageSize = 20, prefetchDistance = 3, initialLoadSize = 20)
         ) {
+            if (com.github.andreyasadchy.xtra.platform.Platform.fromWire(args.platform) == com.github.andreyasadchy.xtra.platform.Platform.KICK) {
+                val kickRepo = (applicationContext.applicationContext as XtraApp).xtraModule.kickRepository
+                val kickTime = when (period) {
+                    VideosSortDialog.PERIOD_DAY -> "day"
+                    VideosSortDialog.PERIOD_WEEK -> "week"
+                    VideosSortDialog.PERIOD_MONTH -> "month"
+                    else -> "all"
+                }
+                return@Pager com.github.andreyasadchy.xtra.repository.datasource.KickChannelClipsDataSource(
+                    kickRepository = kickRepo,
+                    channelSlug = args.channelLogin,
+                    time = kickTime,
+                )
+            }
             val started = when (period) {
                 VideosSortDialog.PERIOD_ALL -> null
                 else -> {

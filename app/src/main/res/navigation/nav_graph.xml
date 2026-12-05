@@ -140,6 +140,20 @@
             android:name="updateLocal"
             app:argType="boolean"
             android:defaultValue="false" />
+        <argument
+            android:name="platform"
+            app:argType="string"
+            android:defaultValue="twitch" />
+        <argument
+            android:name="kickGameId"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+        <argument
+            android:name="kickGameSlug"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
     </fragment>
     <action
         android:id="@+id/action_global_gamePagerFragment"
@@ -181,6 +195,20 @@
             android:name="updateLocal"
             app:argType="boolean"
             android:defaultValue="false" />
+        <argument
+            android:name="platform"
+            app:argType="string"
+            android:defaultValue="twitch" />
+        <argument
+            android:name="kickGameId"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
+        <argument
+            android:name="kickGameSlug"
+            app:argType="string"
+            app:nullable="true"
+            android:defaultValue="@null" />
     </fragment>
     <action
         android:id="@+id/action_global_gameMediaFragment"
@@ -217,6 +245,10 @@
             app:argType="string"
             app:nullable="true"
             android:defaultValue="@null" />
+        <argument
+            android:name="platform"
+            app:argType="string"
+            android:defaultValue="twitch" />
     </fragment>
     <action
         android:id="@+id/action_global_channelPagerFragment"

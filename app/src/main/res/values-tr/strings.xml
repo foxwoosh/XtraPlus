@@ -1582,4 +1582,22 @@
     <string name="tv_buffer_reset_default">Varsayılan değerlere sıfırla</string>
     <string name="tv_buffer_reset_default_summary">Önerilen Varsayılan tampon ve canlı gecikme değerlerini geri yükler</string>
     <string name="tv_buffer_reset_done">Tampon ayarları varsayılana sıfırlandı</string>
+    <string name="platform_twitch">Twitch</string>
+    <string name="platform_kick">Kick</string>
+    <string name="platform_all">Tümü</string>
+    <string name="kick_enabled_title">Kick\'i Göster</string>
+    <string name="kick_enabled_summary">Twitch\'in yanına hızlı geçişle Kick ekler (Twitch, Kick, Tümü)</string>
+    <string name="kick_auto_green_theme_title">Otomatik Kick yeşil teması</string>
+    <string name="kick_auto_green_theme_summary">Kick modunda vurgu rengini otomatik olarak Kick yeşiline geçirir</string>
+    <string name="kick_account_title">Kick hesabı</string>
+    <string name="kick_account_summary_signed_out">Takipleri eşitlemek ve sohbet etmek için Kick\'e giriş yapın</string>
+    <string name="kick_account_summary_signed_in">Kick: %1$s</string>
+    <string name="kick_login_web_title">kick.com üzerinden giriş yap</string>
+    <string name="kick_login_web_description">Tarayıcı penceresinde Kick hesabınızla giriş yapın. Twitch hesaplarınız etkilenmez.</string>
+    <string name="kick_login_web_button">Kick ile giriş yap</string>
+    <string name="kick_login_success">Kick\'e %1$s olarak giriş yapıldı</string>
+    <string name="kick_logged_out">Kick oturumu kapatıldı</string>
+    <string name="kick_chat_connect_failed">Kick sohbetine bağlanılamadı</string>
+    <string name="kick_login_required_chat">Mesaj göndermek için Ayarlar\'dan Kick hesabınıza giriş yapın</string>
+    <string name="kick_chat_send_failed">Kick sohbetine mesaj gönderilemedi</string>
 </resources>

@@ -72,6 +72,8 @@
                 <data android:scheme="https" />
                 <data android:host="*.twitch.tv" />
                 <data android:host="twitch.tv" />
+                <data android:host="*.kick.com" />
+                <data android:host="kick.com" />
             </intent-filter>
             <meta-data
                 android:name="android.app.searchable"
@@ -92,6 +94,10 @@
         </provider>
         <activity
             android:name=".ui.login.LoginActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.login.KickLoginActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
             android:windowSoftInputMode="adjustResize" />
 

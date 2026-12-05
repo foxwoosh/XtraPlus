@@ -34,11 +34,14 @@ class GamesViewModel(
         get() = filter.value?.tags ?: emptyArray()
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val flow = filter.flatMapLatest {
+    val flow = kotlinx.coroutines.flow.combine(
+        filter,
+        com.github.andreyasadchy.xtra.platform.PlatformState.activePlatform,
+    ) { f, p -> f to p }.flatMapLatest { (_, activePlatform) ->
         Pager(
             PagingConfig(pageSize = 30, prefetchDistance = 10, initialLoadSize = 30)
         ) {
-            GamesDataSource(
+            val twitchSource = GamesDataSource(
                 tags = tags.ifEmpty { null }?.mapNotNull { it.id },
                 ascending = ascending,
                 relevance = relevance,
@@ -49,6 +52,29 @@ class GamesViewModel(
                 enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),
                 networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
             )
+            when (activePlatform) {
+                com.github.andreyasadchy.xtra.platform.PlatformFilter.TWITCH -> twitchSource
+                com.github.andreyasadchy.xtra.platform.PlatformFilter.KICK -> {
+                    val kickRepo = (applicationContext.applicationContext as XtraApp).xtraModule.kickRepository
+                    com.github.andreyasadchy.xtra.repository.datasource.KickGamesDataSource(
+                        kickRepository = kickRepo,
+                        ascending = ascending,
+                    )
+                }
+                com.github.andreyasadchy.xtra.platform.PlatformFilter.ALL -> {
+                    val kickRepo = (applicationContext.applicationContext as XtraApp).xtraModule.kickRepository
+                    com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource(
+                        twitchSource = twitchSource,
+                        kickSource = com.github.andreyasadchy.xtra.repository.datasource.KickGamesDataSource(
+                            kickRepository = kickRepo,
+                            ascending = ascending,
+                        ),
+                        merge = { t, k ->
+                            com.github.andreyasadchy.xtra.platform.PlatformMerge.mergeGames(t, k, ascendingViewers = ascending)
+                        },
+                    )
+                }
+            }
         }.flow
     }.cachedIn(viewModelScope)
 

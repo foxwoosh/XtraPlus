@@ -1,6 +1,8 @@
 package com.github.andreyasadchy.xtra.model.ui
 
 import android.os.Parcelable
+import com.github.andreyasadchy.xtra.kick.KickApiHelper
+import com.github.andreyasadchy.xtra.platform.Platform
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import kotlinx.parcelize.Parcelize
 
@@ -20,12 +22,28 @@ class Stream(
     var viewerCount: Int? = null,
     val tags: List<String>? = null,
     val language: String? = null,
+    val platform: Platform = Platform.TWITCH,
+    var kickPlaybackUrl: String? = null,
+    var kickChatroomId: String? = null,
 ) : Parcelable {
 
     val channelImage: String?
-        get() = TwitchApiHelper.getProfileImage(channelImageURL)
+        get() = if (platform == Platform.KICK) {
+            KickApiHelper.getProfileImage(channelImageURL, channelId, channelLogin)
+        } else {
+            TwitchApiHelper.getProfileImage(channelImageURL)
+        }
+
     val thumbnail: String?
-        get() = TwitchApiHelper.getStreamThumbnail(thumbnailURL)
+        get() = if (platform == Platform.KICK) {
+            KickApiHelper.getStreamThumbnail(thumbnailURL)
+        } else {
+            TwitchApiHelper.getStreamThumbnail(thumbnailURL)
+        }
+
+    /** Unique identity key across platforms so Twitch and Kick channels never collide in lists. */
+    val uniqueKey: String
+        get() = "${platform.wire}:${channelLogin?.lowercase() ?: channelId ?: id.orEmpty()}"
 
     /** Short uppercase ISO language code for thumbnail badges (e.g. "FR", "EN", "DE"), or null if unset/"other". */
     val displayLanguageCode: String?

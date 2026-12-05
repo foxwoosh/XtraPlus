@@ -426,6 +426,19 @@ internal fun StreamCard(
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                 }
+                // official platform logo badge at top-start in "All" mode or for Kick streams
+                if (com.github.andreyasadchy.xtra.platform.PlatformState.composeKickEnabled &&
+                    (com.github.andreyasadchy.xtra.platform.PlatformState.composePlatform == com.github.andreyasadchy.xtra.platform.PlatformFilter.ALL ||
+                        stream.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK)
+                ) {
+                    com.github.andreyasadchy.xtra.ui.tv.PlatformLogoBadge(
+                        platform = stream.platform,
+                        small = small,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(8.dp),
+                    )
+                }
                 // optional stream language badge at the top right (disabled by default)
                 if (LocalHomeCardSignals.current.showStreamLanguage) {
                     stream.displayLanguageCode?.let { langCode ->
@@ -1329,6 +1342,17 @@ internal fun GameCard(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
+                if (com.github.andreyasadchy.xtra.platform.PlatformState.composeKickEnabled &&
+                    (com.github.andreyasadchy.xtra.platform.PlatformState.composePlatform == com.github.andreyasadchy.xtra.platform.PlatformFilter.ALL ||
+                        game.hasKick)
+                ) {
+                    com.github.andreyasadchy.xtra.ui.tv.CategoryPlatformBadges(
+                        game = game,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(6.dp),
+                    )
+                }
             }
             Column(
                 Modifier

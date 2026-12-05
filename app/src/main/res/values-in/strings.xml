@@ -1582,4 +1582,22 @@
     <string name="tv_buffer_reset_default">Reset ke nilai default</string>
     <string name="tv_buffer_reset_default_summary">Kembalikan nilai buffer dan latensi langsung Default yang disarankan</string>
     <string name="tv_buffer_reset_done">Pengaturan buffer direset ke default</string>
+    <string name="platform_twitch">Twitch</string>
+    <string name="platform_kick">Kick</string>
+    <string name="platform_all">Semua</string>
+    <string name="kick_enabled_title">Tampilkan Kick</string>
+    <string name="kick_enabled_summary">Tambahkan Kick di samping Twitch dengan pengalih cepat (Twitch, Kick, Semua)</string>
+    <string name="kick_auto_green_theme_title">Tema hijau Kick otomatis</string>
+    <string name="kick_auto_green_theme_summary">Ubah warna aksen ke hijau Kick secara otomatis saat membuka Kick</string>
+    <string name="kick_account_title">Akun Kick</string>
+    <string name="kick_account_summary_signed_out">Masuk ke Kick untuk menyinkronkan langganan dan mengobrol</string>
+    <string name="kick_account_summary_signed_in">Kick: %1$s</string>
+    <string name="kick_login_web_title">Masuk di kick.com</string>
+    <string name="kick_login_web_description">Masuk dengan akun Kick Anda di jendela browser. Akun Twitch Anda tetap aman.</string>
+    <string name="kick_login_web_button">Masuk ke Kick</string>
+    <string name="kick_login_success">Masuk ke Kick sebagai %1$s</string>
+    <string name="kick_logged_out">Keluar dari Kick</string>
+    <string name="kick_chat_connect_failed">Tidak dapat terhubung ke obrolan Kick</string>
+    <string name="kick_login_required_chat">Masuk ke Kick di Pengaturan untuk mengirim pesan</string>
+    <string name="kick_chat_send_failed">Gagal mengirim pesan ke obrolan Kick</string>
 </resources>

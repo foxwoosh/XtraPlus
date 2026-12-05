@@ -172,6 +172,11 @@ class SearchPagerFragment : BaseNetworkFragment(), FragmentHost {
             }
             val appBarConfiguration = AppBarConfiguration(topLevelIds)
             toolbar.setupWithNavController(navController, appBarConfiguration)
+            if (!isTv) {
+                (activity as? MainActivity)?.let { act ->
+                    com.github.andreyasadchy.xtra.ui.mobile.MobileUi.attachMobilePlatformSwitcher(toolbar, act)
+                }
+            }
             toolbar.setOnMenuItemClickListener { menuItem ->
                 when (menuItem.itemId) {
                     R.id.tvVoiceSearch -> {

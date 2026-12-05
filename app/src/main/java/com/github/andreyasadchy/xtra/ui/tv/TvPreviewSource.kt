@@ -207,6 +207,20 @@ object TvPreviewSource {
         }
     }
 
+    /**
+     * Platform-aware preview URL lookup. Kick streams resolve their direct HLS `playback_url` without
+     * running Twitch's ad-probe loop; Twitch streams continue through the strict ad-free path unchanged.
+     */
+    suspend fun getPlaylistUrl(context: Context, stream: com.github.andreyasadchy.xtra.model.ui.Stream): String? {
+        val login = stream.channelLogin?.takeIf { it.isNotBlank() } ?: return null
+        if (stream.platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) {
+            stream.kickPlaybackUrl?.takeIf { it.isNotBlank() }?.let { return it }
+            val app = context.applicationContext as XtraApp
+            return runCatching { app.xtraModule.kickRepository.getChannel(login)?.playbackUrl }.getOrNull()
+        }
+        return getPlaylistUrl(context, login)
+    }
+
     suspend fun getPlaylistUrl(context: Context, channelLogin: String): String? {
         val app = context.applicationContext as XtraApp
         val xtraModule = app.xtraModule

@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Official Kick geometric blocky K -->
+    <path
+        android:fillColor="#53FC18"
+        android:pathData="M3,2H9V7.333H11.667V4.667H14.333V2H21V8.667H18.333V11.333H15.667V12.667H18.333V15.333H21V22H14.333V19.333H11.667V16.667H9V22H3V2Z" />
+</vector>

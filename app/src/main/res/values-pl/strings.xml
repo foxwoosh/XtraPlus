@@ -1581,4 +1581,22 @@
     <string name="tv_buffer_reset_default">Przywróć wartości domyślne</string>
     <string name="tv_buffer_reset_default_summary">Przywraca zalecane wartości domyślne bufora i opóźnienia transmisji</string>
     <string name="tv_buffer_reset_done">Ustawienia bufora przywrócono do domyślnych</string>
+    <string name="platform_twitch">Twitch</string>
+    <string name="platform_kick">Kick</string>
+    <string name="platform_all">Wszystkie</string>
+    <string name="kick_enabled_title">Pokaż Kick</string>
+    <string name="kick_enabled_summary">Dodaje Kick obok Twitcha z szybkim przełącznikiem (Twitch, Kick, Wszystkie)</string>
+    <string name="kick_auto_green_theme_title">Automatyczny zielony motyw Kick</string>
+    <string name="kick_auto_green_theme_summary">Zmienia kolor akcentu na zielony Kick podczas przeglądania Kick</string>
+    <string name="kick_account_title">Konto Kick</string>
+    <string name="kick_account_summary_signed_out">Zaloguj się do Kick, aby synchronizować obserwowane i pisać na czacie</string>
+    <string name="kick_account_summary_signed_in">Kick: %1$s</string>
+    <string name="kick_login_web_title">Zaloguj się na kick.com</string>
+    <string name="kick_login_web_description">Zaloguj się kontem Kick w oknie przeglądarki. Twoje konta Twitch pozostaną nienaruszone.</string>
+    <string name="kick_login_web_button">Zaloguj się do Kick</string>
+    <string name="kick_login_success">Zalogowano w Kick jako %1$s</string>
+    <string name="kick_logged_out">Wylogowano z Kick</string>
+    <string name="kick_chat_connect_failed">Nie udało się połączyć z czatem Kick</string>
+    <string name="kick_login_required_chat">Zaloguj się do Kick w ustawieniach, aby wysyłać wiadomości</string>
+    <string name="kick_chat_send_failed">Nie udało się wysłać wiadomości na czat Kick</string>
 </resources>

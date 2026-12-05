@@ -1014,7 +1014,9 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                     channelId,
                     channelLogin,
                     args.getString(KEY_CHANNEL_NAME),
-                    args.getString(KEY_STREAM_ID)
+                    args.getString(KEY_STREAM_ID),
+                    platform = com.github.andreyasadchy.xtra.platform.Platform.fromWire(args.getString(KEY_PLATFORM)),
+                    kickChatroomId = args.getString(KEY_KICK_CHATROOM_ID),
                 )
             } else {
                 val videoId = args.getString(KEY_VIDEO_ID)
@@ -2057,8 +2059,17 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         private const val KEY_CREATED_AT = "createdAt"
         private const val KEY_CHAT_URL = "chatUrl"
         private const val KEY_START_TIME = "startTime"
+        private const val KEY_PLATFORM = "platform"
+        private const val KEY_KICK_CHATROOM_ID = "kickChatroomId"
 
-        fun newInstance(channelId: String?, channelLogin: String?, channelName: String?, streamId: String?): ChatFragment {
+        fun newInstance(
+            channelId: String?,
+            channelLogin: String?,
+            channelName: String?,
+            streamId: String?,
+            platform: com.github.andreyasadchy.xtra.platform.Platform = com.github.andreyasadchy.xtra.platform.Platform.TWITCH,
+            kickChatroomId: String? = null,
+        ): ChatFragment {
             return ChatFragment().apply {
                 arguments = Bundle().apply {
                     putBoolean(KEY_IS_LIVE, true)
@@ -2066,6 +2077,10 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                     putString(KEY_CHANNEL_LOGIN, channelLogin)
                     putString(KEY_CHANNEL_NAME, channelName)
                     putString(KEY_STREAM_ID, streamId)
+                    putString(KEY_PLATFORM, platform.wire)
+                    if (!kickChatroomId.isNullOrBlank()) {
+                        putString(KEY_KICK_CHATROOM_ID, kickChatroomId)
+                    }
                 }
             }
         }

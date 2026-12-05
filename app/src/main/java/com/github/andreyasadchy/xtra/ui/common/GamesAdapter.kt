@@ -36,10 +36,11 @@ class GamesAdapter(
 ) : PagingDataAdapter<Game, GamesAdapter.PagingViewHolder>(
     object : DiffUtil.ItemCallback<Game>() {
         override fun areItemsTheSame(oldItem: Game, newItem: Game): Boolean =
-            oldItem.id == newItem.id
+            oldItem.uniqueKey == newItem.uniqueKey
 
         override fun areContentsTheSame(oldItem: Game, newItem: Game): Boolean =
-            oldItem.viewerCount == newItem.viewerCount
+            oldItem.viewerCount == newItem.viewerCount &&
+                oldItem.platforms == newItem.platforms
     }) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PagingViewHolder {
@@ -66,14 +67,20 @@ class GamesAdapter(
                                     gameId = item.id,
                                     gameSlug = item.slug,
                                     gameName = item.name,
-                                    boxArt = item.boxArt
+                                    boxArt = item.boxArt,
+                                    platform = item.platform.wire,
+                                    kickGameId = item.kickId,
+                                    kickGameSlug = item.kickSlug,
                                 )
                             } else {
                                 GameMediaFragmentDirections.actionGlobalGameMediaFragment(
                                     gameId = item.id,
                                     gameSlug = item.slug,
                                     gameName = item.name,
-                                    boxArt = item.boxArt
+                                    boxArt = item.boxArt,
+                                    platform = item.platform.wire,
+                                    kickGameId = item.kickId,
+                                    kickGameSlug = item.kickSlug,
                                 )
                             }
                         )
@@ -125,6 +132,20 @@ class GamesAdapter(
                     } else {
                         gameImage.visibility = View.GONE
                         gameBackground?.setImageDrawable(null)
+                    }
+                    val showBadges = com.github.andreyasadchy.xtra.platform.PlatformState.isKickUiVisible &&
+                        (com.github.andreyasadchy.xtra.platform.PlatformState.shouldShowPlatformBadges || item.hasKick)
+                    if (showBadges) {
+                        platformBadgeContainer.visibility = View.VISIBLE
+                        platformBadgeTwitch.visibility = if (item.hasTwitch) View.VISIBLE else View.GONE
+                        platformBadgeKick.visibility = if (item.hasKick) View.VISIBLE else View.GONE
+                        (platformBadgeKick.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                            val density = context.resources.displayMetrics.density
+                            lp.marginStart = if (item.hasTwitch) (4 * density).toInt() else 0
+                            platformBadgeKick.layoutParams = lp
+                        }
+                    } else {
+                        platformBadgeContainer.visibility = View.GONE
                     }
                     if (isTv) {
                         root.setOnFocusChangeListener { _, hasFocus -> com.github.andreyasadchy.xtra.ui.view.TvMarquee.update(gameName, hasFocus) }

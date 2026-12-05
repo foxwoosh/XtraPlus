@@ -649,6 +649,49 @@ object TvAccounts {
                         color = if (focused) TvColors.onFocused else ComposeColor.White,
                     )
                 }
+
+                // Isolated Kick account (never affects Twitch accounts)
+                if (com.github.andreyasadchy.xtra.platform.PlatformState.isKickUiVisible) {
+                    val kickUser = (activity.applicationContext as XtraApp).xtraModule.kickAuthManager.getUsername(activity)
+                    Spacer(Modifier.height(6.dp))
+                    FocusRow(
+                        onClick = {
+                            dismiss()
+                            activity.startActivity(
+                                android.content.Intent(
+                                    activity,
+                                    com.github.andreyasadchy.xtra.ui.login.KickLoginActivity::class.java,
+                                )
+                            )
+                        },
+                    ) { focused ->
+                        val textColor = if (focused) TvColors.onFocused else ComposeColor.White
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_platform_kick),
+                                contentDescription = null,
+                                tint = ComposeColor.Unspecified,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                text = if (!kickUser.isNullOrBlank()) {
+                                    activity.getString(R.string.kick_account_summary_signed_in, kickUser)
+                                } else {
+                                    activity.getString(R.string.kick_account_title)
+                                },
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = textColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
             }
         }
     }

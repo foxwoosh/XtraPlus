@@ -1,6 +1,8 @@
 package com.github.andreyasadchy.xtra.model.ui
 
 import android.os.Parcelable
+import com.github.andreyasadchy.xtra.kick.KickApiHelper
+import com.github.andreyasadchy.xtra.platform.Platform
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import kotlinx.parcelize.Parcelize
 
@@ -23,10 +25,24 @@ class Clip(
     val videoOffsetSeconds: Int? = null,
     val videoCreatedAt: String? = null,
     val videoAnimatedPreviewURL: String? = null,
+    val platform: Platform = Platform.TWITCH,
+    val kickClipUrl: String? = null,
 ) : Parcelable {
 
     val channelImage: String?
-        get() = TwitchApiHelper.getProfileImage(channelImageURL)
+        get() = if (platform == Platform.KICK) {
+            KickApiHelper.getProfileImage(channelImageURL, channelId, channelLogin)
+        } else {
+            TwitchApiHelper.getProfileImage(channelImageURL)
+        }
+
     val thumbnail: String?
-        get() = TwitchApiHelper.getClipThumbnail(thumbnailURL)
+        get() = if (platform == Platform.KICK) {
+            KickApiHelper.getClipThumbnail(thumbnailURL)
+        } else {
+            TwitchApiHelper.getClipThumbnail(thumbnailURL)
+        }
+
+    val uniqueKey: String
+        get() = "${platform.wire}:${id.orEmpty()}"
 }

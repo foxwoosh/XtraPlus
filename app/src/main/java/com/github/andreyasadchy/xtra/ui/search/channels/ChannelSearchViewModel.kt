@@ -36,11 +36,14 @@ class ChannelSearchViewModel(
     val recentSearches = recentSearchesRepository.getAll(RecentSearch.TYPE_CHANNEL)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val flow = _query.flatMapLatest { query ->
+    val flow = kotlinx.coroutines.flow.combine(
+        _query,
+        com.github.andreyasadchy.xtra.platform.PlatformState.activePlatform,
+    ) { q, p -> q to p }.flatMapLatest { (query, activePlatform) ->
         Pager(
             PagingConfig(pageSize = 15, prefetchDistance = 5, initialLoadSize = 15)
         ) {
-            SearchChannelsDataSource(
+            val twitchSource = SearchChannelsDataSource(
                 query = query,
                 helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext),
                 helixRepository = helixRepository,
@@ -49,6 +52,21 @@ class ChannelSearchViewModel(
                 enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),
                 networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
             )
+            when (activePlatform) {
+                com.github.andreyasadchy.xtra.platform.PlatformFilter.TWITCH -> twitchSource
+                com.github.andreyasadchy.xtra.platform.PlatformFilter.KICK -> {
+                    val kickRepo = (applicationContext.applicationContext as XtraApp).xtraModule.kickRepository
+                    com.github.andreyasadchy.xtra.repository.datasource.KickSearchChannelsDataSource(kickRepo, query)
+                }
+                com.github.andreyasadchy.xtra.platform.PlatformFilter.ALL -> {
+                    val kickRepo = (applicationContext.applicationContext as XtraApp).xtraModule.kickRepository
+                    com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource(
+                        twitchSource = twitchSource,
+                        kickSource = com.github.andreyasadchy.xtra.repository.datasource.KickSearchChannelsDataSource(kickRepo, query),
+                        merge = { t, k -> com.github.andreyasadchy.xtra.platform.PlatformMerge.mergeUsers(t, k) },
+                    )
+                }
+            }
         }.flow
     }.cachedIn(viewModelScope)
 

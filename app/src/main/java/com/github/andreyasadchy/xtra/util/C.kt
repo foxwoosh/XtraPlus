@@ -528,4 +528,19 @@ object C {
     const val ENABLE_INTEGRITY = "enable_integrity"
     const val USE_WEBVIEW_INTEGRITY = "use_webview_integrity"
     const val GET_ALL_GQL_HEADERS = "get_all_gql_headers"
+
+    // Multi-platform (Twitch / Kick / All) preferences & isolated Kick account keys
+    const val KICK_ENABLED = "kick_enabled"
+    const val ACTIVE_PLATFORM = "active_platform"
+    const val KICK_AUTO_GREEN_THEME = "kick_auto_green_theme"
+    const val KICK_ACCESS_TOKEN = "kick_access_token"
+    const val KICK_SESSION_COOKIES = "kick_session_cookies"
+    const val KICK_USER_ID = "kick_user_id"
+    const val KICK_USER_LOGIN = "kick_user_login"
+    const val KICK_USER_AVATAR = "kick_user_avatar"
+    const val PLATFORM = "platform"
+    const val KICK_PLAYBACK_URL = "kickPlaybackUrl"
+    const val KICK_CHATROOM_ID = "kickChatroomId"
+    const val KICK_GAME_ID = "kickGameId"
+    const val KICK_GAME_SLUG = "kickGameSlug"
 }

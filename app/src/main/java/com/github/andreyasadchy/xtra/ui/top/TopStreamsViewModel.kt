@@ -47,7 +47,10 @@ class TopStreamsViewModel(
         get() = filter.value?.languages ?: emptyArray()
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val flow = filter.flatMapLatest {
+    val flow = kotlinx.coroutines.flow.combine(
+        filter,
+        com.github.andreyasadchy.xtra.platform.PlatformState.activePlatform,
+    ) { f, p -> f to p }.flatMapLatest {
         Pager(
             if (applicationContext.prefs().getString(C.COMPACT_STREAMS, "disabled") == "all") {
                 PagingConfig(pageSize = 30, prefetchDistance = 10, initialLoadSize = 30)
@@ -63,8 +66,7 @@ class TopStreamsViewModel(
     private val relevance: Boolean
         get() = sort == StreamsSortDialog.SORT_RELEVANCE && TwitchApiHelper.isLoggedIn(applicationContext)
 
-    /** Source of the list with the current sort and filters, also used by the player to load the list again (the other streams, left / right). */
-    fun createSource(): androidx.paging.PagingSource<Int, com.github.andreyasadchy.xtra.model.ui.Stream> {
+    private fun createTwitchSource(): androidx.paging.PagingSource<Int, com.github.andreyasadchy.xtra.model.ui.Stream> {
         if (sort == com.github.andreyasadchy.xtra.ui.tv.TvRecommendedStreams.SORT_SUGGESTED) {
             return com.github.andreyasadchy.xtra.ui.tv.TvRecommendedStreams.createPagingSource(
                 context = applicationContext,
@@ -104,6 +106,36 @@ class TopStreamsViewModel(
             helixRepository = helixRepository,
             enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),
             networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
+        )
+    }
+
+    /** Source of the list with the current sort and filters, also used by the player to load the list again (the other streams, left / right). */
+    fun createSource(): androidx.paging.PagingSource<Int, com.github.andreyasadchy.xtra.model.ui.Stream> {
+        val activePlatform = com.github.andreyasadchy.xtra.platform.PlatformState.current
+        if (activePlatform == com.github.andreyasadchy.xtra.platform.PlatformFilter.TWITCH ||
+            sort == com.github.andreyasadchy.xtra.ui.tv.TvRecommendedStreams.SORT_SUGGESTED
+        ) {
+            return createTwitchSource()
+        }
+        val kickRepo = (applicationContext.applicationContext as XtraApp).xtraModule.kickRepository
+        val kickSource = com.github.andreyasadchy.xtra.repository.datasource.KickStreamsDataSource(
+            kickRepository = kickRepo,
+            languageCode = languages.firstOrNull(),
+            ascending = sort == StreamsSortDialog.SORT_VIEWERS_ASC,
+        )
+        if (activePlatform == com.github.andreyasadchy.xtra.platform.PlatformFilter.KICK) {
+            return kickSource
+        }
+        return com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource(
+            twitchSource = createTwitchSource(),
+            kickSource = kickSource,
+            merge = { t, k ->
+                com.github.andreyasadchy.xtra.platform.PlatformMerge.mergeStreams(
+                    twitch = t,
+                    kick = k,
+                    ascendingViewers = sort == StreamsSortDialog.SORT_VIEWERS_ASC,
+                )
+            },
         )
     }
 

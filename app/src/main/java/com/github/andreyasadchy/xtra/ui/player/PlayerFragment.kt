@@ -1714,6 +1714,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
             playbackService?.channelLogin,
             playbackService?.channelName,
             playbackService?.streamId,
+            platform = playbackService?.platform ?: com.github.andreyasadchy.xtra.platform.Platform.TWITCH,
+            kickChatroomId = playbackService?.kickChatroomId,
         )
         BasePlaybackService.VIDEO -> ChatFragment.newInstance(
             playbackService?.channelId,

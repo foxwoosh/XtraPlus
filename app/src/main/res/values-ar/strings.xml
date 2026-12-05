@@ -1581,4 +1581,22 @@
     <string name="tv_buffer_reset_default">إعادة التعيين إلى القيم الافتراضية</string>
     <string name="tv_buffer_reset_default_summary">استعادة قيم التخزين المؤقت وزمن الاستجابة الافتراضية الموصى بها</string>
     <string name="tv_buffer_reset_done">تمت إعادة تعيين إعدادات التخزين المؤقت إلى الافتراضي</string>
+    <string name="platform_twitch">Twitch</string>
+    <string name="platform_kick">Kick</string>
+    <string name="platform_all">الكل</string>
+    <string name="kick_enabled_title">إظهار Kick</string>
+    <string name="kick_enabled_summary">إضافة Kick بجانب Twitch مع مبدّل سريع (Twitch و Kick والكل)</string>
+    <string name="kick_auto_green_theme_title">لون Kick الأخضر التلقائي</string>
+    <string name="kick_auto_green_theme_summary">تغيير لون التمييز تلقائياً إلى أخضر Kick عند تصفح Kick</string>
+    <string name="kick_account_title">حساب Kick</string>
+    <string name="kick_account_summary_signed_out">سجّل الدخول إلى Kick لمزامنة المتابعات والدردشة</string>
+    <string name="kick_account_summary_signed_in">Kick: %1$s</string>
+    <string name="kick_login_web_title">تسجيل الدخول في kick.com</string>
+    <string name="kick_login_web_description">سجّل الدخول بحساب Kick في نافذة المتصفح. لن تتأثر حسابات Twitch لديك.</string>
+    <string name="kick_login_web_button">تسجيل الدخول إلى Kick</string>
+    <string name="kick_login_success">تم تسجيل الدخول إلى Kick باسم %1$s</string>
+    <string name="kick_logged_out">تم تسجيل الخروج من Kick</string>
+    <string name="kick_chat_connect_failed">تعذّر الاتصال بدردشة Kick</string>
+    <string name="kick_login_required_chat">سجّل الدخول إلى Kick في الإعدادات لإرسال الرسائل</string>
+    <string name="kick_chat_send_failed">تعذّر إرسال الرسالة إلى دردشة Kick</string>
 </resources>

@@ -215,12 +215,16 @@ object MobileUi {
         toolbar: MaterialToolbar,
         activity: MainActivity,
         brandSubtitle: String? = null,
+        showPlatformSwitcher: Boolean = false,
     ) {
         if (TvUi.isTv(activity)) return
         if (brandSubtitle != null) {
             applyBrandHeader(toolbar, brandSubtitle)
         }
         ensureAccountAvatarLoaded(activity)
+        if (showPlatformSwitcher) {
+            attachMobilePlatformSwitcher(toolbar, activity)
+        }
 
         toolbar.menu.findItem(R.id.settings)?.let { item ->
             item.setIcon(R.drawable.tv_ic_settings)
@@ -917,5 +921,156 @@ object MobileUi {
             subtitle = channelLabel.takeIf { it.isNotBlank() },
             actions = actions,
         )
+    }
+
+    private const val MOBILE_PLATFORM_BAR_TAG = "mobile_platform_switcher_bar"
+
+    /**
+     * Inserts a compact Material 3 3-way segmented bar (`Twitch | Kick | All`) with official logos
+     * directly below [toolbar] inside its parent [com.google.android.material.appbar.AppBarLayout].
+     * Strictly no-op on Android TV. Automatically hides when Kick is disabled in settings.
+     */
+    fun attachMobilePlatformSwitcher(toolbar: MaterialToolbar, activity: MainActivity) {
+        if (TvUi.isTv(activity)) return
+        val appBar = toolbar.parent as? com.google.android.material.appbar.AppBarLayout ?: return
+        if (appBar.findViewWithTag<View>(MOBILE_PLATFORM_BAR_TAG) != null) return
+
+        val density = activity.resources.displayMetrics.density
+        val padH = (12 * density).toInt()
+        val padV = (6 * density).toInt()
+        val outer = LinearLayout(activity).apply {
+            tag = MOBILE_PLATFORM_BAR_TAG
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(padH, (2 * density).toInt(), padH, padV)
+            layoutParams = com.google.android.material.appbar.AppBarLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                scrollFlags = 0
+            }
+        }
+
+        val pillBg = android.graphics.drawable.GradientDrawable().apply {
+            setColor(0x1AFFFFFF)
+            cornerRadius = 12f * density
+            setStroke((1 * density).toInt(), 0x26FFFFFF)
+        }
+        val bar = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = pillBg
+            setPadding((3 * density).toInt(), (3 * density).toInt(), (3 * density).toInt(), (3 * density).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (38 * density).toInt(),
+            )
+        }
+
+        val options = listOf(
+            Triple(com.github.andreyasadchy.xtra.platform.PlatformFilter.TWITCH, R.drawable.ic_platform_twitch, activity.getString(R.string.platform_twitch)),
+            Triple(com.github.andreyasadchy.xtra.platform.PlatformFilter.KICK, R.drawable.ic_platform_kick, activity.getString(R.string.platform_kick)),
+            Triple(com.github.andreyasadchy.xtra.platform.PlatformFilter.ALL, R.drawable.ic_platform_all, activity.getString(R.string.platform_all)),
+        )
+
+        val buttons = mutableListOf<Triple<com.github.andreyasadchy.xtra.platform.PlatformFilter, LinearLayout, TextView>>()
+        options.forEach { (filter, iconRes, label) ->
+            val seg = LinearLayout(activity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+                setOnClickListener {
+                    com.github.andreyasadchy.xtra.platform.PlatformState.setPlatform(activity, filter)
+                }
+            }
+            val icon = ImageView(activity).apply {
+                setImageResource(iconRes)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                val sizePx = ((if (filter == com.github.andreyasadchy.xtra.platform.PlatformFilter.ALL) 19 else 15) * density).toInt()
+                layoutParams = LinearLayout.LayoutParams(sizePx, sizePx).apply {
+                    marginEnd = (6 * density).toInt()
+                }
+            }
+            val tv = TextView(activity).apply {
+                text = label
+                textSize = 12.5f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }
+            seg.addView(icon)
+            seg.addView(tv)
+            bar.addView(seg)
+            buttons.add(Triple(filter, seg, tv))
+        }
+
+        outer.addView(bar)
+        val toolbarIdx = appBar.indexOfChild(toolbar).coerceAtLeast(0)
+        appBar.addView(outer, toolbarIdx + 1)
+
+        fun render(active: com.github.andreyasadchy.xtra.platform.PlatformFilter, enabled: Boolean) {
+            outer.visibility = if (enabled) View.VISIBLE else View.GONE
+            if (!enabled) return
+            val onSurface = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurface, 0xFFFFFFFF.toInt())
+            val secondary = MaterialColors.getColor(activity, com.google.android.material.R.attr.colorOnSurfaceVariant, 0xB3FFFFFF.toInt())
+            buttons.forEach { (filter, seg, tv) ->
+                val selected = filter == active
+                val segBg = if (selected) {
+                    android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = 9f * density
+                        when (filter) {
+                            com.github.andreyasadchy.xtra.platform.PlatformFilter.TWITCH -> {
+                                setColor(0x4D9147FF)
+                                setStroke((1 * density).toInt(), 0xAA9147FF.toInt())
+                            }
+                            com.github.andreyasadchy.xtra.platform.PlatformFilter.KICK -> {
+                                setColor(0x3D53FC18)
+                                setStroke((1 * density).toInt(), 0xAA53FC18.toInt())
+                            }
+                            com.github.andreyasadchy.xtra.platform.PlatformFilter.ALL -> {
+                                setColor(0x33FFFFFF)
+                                setStroke((1 * density).toInt(), 0x88FFFFFF.toInt())
+                            }
+                        }
+                    }
+                } else null
+                seg.background = segBg
+                tv.setTextColor(if (selected) onSurface else secondary)
+                tv.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+            }
+        }
+
+        render(
+            com.github.andreyasadchy.xtra.platform.PlatformState.current,
+            com.github.andreyasadchy.xtra.platform.PlatformState.isKickUiVisible,
+        )
+
+        var collectJob: kotlinx.coroutines.Job? = null
+        outer.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {
+                collectJob?.cancel()
+                collectJob = activity.lifecycleScope.launch {
+                    kotlinx.coroutines.flow.combine(
+                        com.github.andreyasadchy.xtra.platform.PlatformState.activePlatform,
+                        com.github.andreyasadchy.xtra.platform.PlatformState.kickEnabled,
+                    ) { p, e -> p to e }.collect { (p, e) ->
+                        render(p, e)
+                    }
+                }
+            }
+
+            override fun onViewDetachedFromWindow(v: View) {
+                collectJob?.cancel()
+                collectJob = null
+            }
+        })
+        if (outer.isAttachedToWindow) {
+            collectJob = activity.lifecycleScope.launch {
+                kotlinx.coroutines.flow.combine(
+                    com.github.andreyasadchy.xtra.platform.PlatformState.activePlatform,
+                    com.github.andreyasadchy.xtra.platform.PlatformState.kickEnabled,
+                ) { p, e -> p to e }.collect { (p, e) ->
+                    render(p, e)
+                }
+            }
+        }
     }
 }

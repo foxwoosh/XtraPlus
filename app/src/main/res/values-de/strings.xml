@@ -1581,4 +1581,22 @@
     <string name="tv_buffer_reset_default">Auf Standardwerte zurücksetzen</string>
     <string name="tv_buffer_reset_default_summary">Stellt die empfohlenen Standardwerte für Puffer und Live-Latenz wieder her</string>
     <string name="tv_buffer_reset_done">Puffereinstellungen auf Standard zurückgesetzt</string>
+    <string name="platform_twitch">Twitch</string>
+    <string name="platform_kick">Kick</string>
+    <string name="platform_all">Alle</string>
+    <string name="kick_enabled_title">Kick anzeigen</string>
+    <string name="kick_enabled_summary">Kick neben Twitch mit schnellem Plattformwechsel anzeigen (Twitch, Kick, Alle)</string>
+    <string name="kick_auto_green_theme_title">Automatisches Kick-Grün</string>
+    <string name="kick_auto_green_theme_summary">Wechselt die Akzentfarbe im Kick-Modus automatisch zu Kick-Grün</string>
+    <string name="kick_account_title">Kick-Konto</string>
+    <string name="kick_account_summary_signed_out">Bei Kick anmelden, um Follows zu synchronisieren und zu chatten</string>
+    <string name="kick_account_summary_signed_in">Kick: %1$s</string>
+    <string name="kick_login_web_title">Bei kick.com anmelden</string>
+    <string name="kick_login_web_description">Melde dich im Browserfenster mit deinem Kick-Konto an. Deine Twitch-Konten bleiben unberührt.</string>
+    <string name="kick_login_web_button">Bei Kick anmelden</string>
+    <string name="kick_login_success">Bei Kick angemeldet als %1$s</string>
+    <string name="kick_logged_out">Von Kick abgemeldet</string>
+    <string name="kick_chat_connect_failed">Verbindung zum Kick-Chat fehlgeschlagen</string>
+    <string name="kick_login_required_chat">Melde dich in den Einstellungen bei Kick an, um Nachrichten zu senden</string>
+    <string name="kick_chat_send_failed">Nachricht konnte nicht im Kick-Chat gesendet werden</string>
 </resources>

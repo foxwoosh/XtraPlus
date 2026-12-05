@@ -36,7 +36,10 @@ class StreamSearchViewModel(
     val recentSearches = recentSearchesRepository.getAll(RecentSearch.TYPE_STREAM)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val flow = _query.flatMapLatest { query ->
+    val flow = kotlinx.coroutines.flow.combine(
+        _query,
+        com.github.andreyasadchy.xtra.platform.PlatformState.activePlatform,
+    ) { q, p -> q to p }.flatMapLatest { (query, activePlatform) ->
         Pager(
             if (applicationContext.prefs().getString(C.COMPACT_STREAMS, "disabled") == "all") {
                 PagingConfig(pageSize = 30, prefetchDistance = 10, initialLoadSize = 30)
@@ -44,7 +47,7 @@ class StreamSearchViewModel(
                 PagingConfig(pageSize = 30, prefetchDistance = 3, initialLoadSize = 30)
             }
         ) {
-            SearchStreamsDataSource(
+            val twitchSource = SearchStreamsDataSource(
                 query = query,
                 helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext),
                 helixRepository = helixRepository,
@@ -53,6 +56,21 @@ class StreamSearchViewModel(
                 enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false),
                 networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
             )
+            when (activePlatform) {
+                com.github.andreyasadchy.xtra.platform.PlatformFilter.TWITCH -> twitchSource
+                com.github.andreyasadchy.xtra.platform.PlatformFilter.KICK -> {
+                    val kickRepo = (applicationContext.applicationContext as XtraApp).xtraModule.kickRepository
+                    com.github.andreyasadchy.xtra.repository.datasource.KickSearchStreamsDataSource(kickRepo, query)
+                }
+                com.github.andreyasadchy.xtra.platform.PlatformFilter.ALL -> {
+                    val kickRepo = (applicationContext.applicationContext as XtraApp).xtraModule.kickRepository
+                    com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource(
+                        twitchSource = twitchSource,
+                        kickSource = com.github.andreyasadchy.xtra.repository.datasource.KickSearchStreamsDataSource(kickRepo, query),
+                        merge = { t, k -> com.github.andreyasadchy.xtra.platform.PlatformMerge.mergeStreams(t, k) },
+                    )
+                }
+            }
         }.flow
     }.cachedIn(viewModelScope)
 

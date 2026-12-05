@@ -44,10 +44,12 @@ class XtraApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        com.github.andreyasadchy.xtra.platform.PlatformState.init(this)
         // TV: the color of accent of the app, the ambiance color of the Xtra TV settings
         com.github.andreyasadchy.xtra.ui.tv.TvAccent.init(this)
         INSTANCE = this
         xtraModule = XtraModule(this)
+        xtraModule.kickAuthManager.refreshState(this)
         com.github.andreyasadchy.xtra.ui.tv.TvToast.init(this)
         com.github.andreyasadchy.xtra.ui.tv.TvBlacklist.load(this)
         if (com.github.andreyasadchy.xtra.ui.view.TvUi.isTv(this)) {

@@ -1,5 +1,6 @@
 package com.github.andreyasadchy.xtra.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -39,6 +40,10 @@ class PlaybackState(
     val useStreamProxy: Boolean = false,
     val currentStreamProxy: Int = 0,
     val skipAccessToken: Boolean = false,
+    @ColumnInfo(defaultValue = "twitch")
+    val platform: String = "twitch",
+    val kickPlaybackUrl: String? = null,
+    val kickChatroomId: String? = null,
 ) {
     @PrimaryKey(autoGenerate = true)
     var id = 0

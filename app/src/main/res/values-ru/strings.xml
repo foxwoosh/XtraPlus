@@ -1581,4 +1581,22 @@
     <string name="tv_buffer_reset_default">Сбросить по умолчанию</string>
     <string name="tv_buffer_reset_default_summary">Восстановить рекомендуемые значения профиля По умолчанию</string>
     <string name="tv_buffer_reset_done">Настройки буфера сброшены по умолчанию</string>
+    <string name="platform_twitch">Twitch</string>
+    <string name="platform_kick">Kick</string>
+    <string name="platform_all">Все</string>
+    <string name="kick_enabled_title">Показывать Kick</string>
+    <string name="kick_enabled_summary">Добавляет Kick рядом с Twitch с быстрым переключателем (Twitch, Kick, Все)</string>
+    <string name="kick_auto_green_theme_title">Автоматическая зелёная тема Kick</string>
+    <string name="kick_auto_green_theme_summary">Меняет акцентный цвет на зелёный Kick при просмотре Kick</string>
+    <string name="kick_account_title">Аккаунт Kick</string>
+    <string name="kick_account_summary_signed_out">Войдите в Kick для подписок и отправки сообщений в чат</string>
+    <string name="kick_account_summary_signed_in">Kick: %1$s</string>
+    <string name="kick_login_web_title">Вход на kick.com</string>
+    <string name="kick_login_web_description">Войдите в аккаунт Kick в окне браузера. Ваши аккаунты Twitch останутся без изменений.</string>
+    <string name="kick_login_web_button">Войти в Kick</string>
+    <string name="kick_login_success">Вы вошли в Kick как %1$s</string>
+    <string name="kick_logged_out">Вы вышли из Kick</string>
+    <string name="kick_chat_connect_failed">Не удалось подключиться к чату Kick</string>
+    <string name="kick_login_required_chat">Войдите в Kick в настройках, чтобы отправлять сообщения</string>
+    <string name="kick_chat_send_failed">Не удалось отправить сообщение в чат Kick</string>
 </resources>

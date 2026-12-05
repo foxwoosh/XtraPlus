@@ -343,7 +343,12 @@ class FollowPagerFragment : Fragment(), Scrollable, FragmentHost {
             val isLoggedIn = !TwitchApiHelper.getGQLAccountHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank() ||
                     !TwitchApiHelper.getHelixHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank()
             toolbar.setupWithNavController(navController, appBarConfiguration)
-            com.github.andreyasadchy.xtra.ui.mobile.MobileUi.setupMobileToolbar(toolbar, activity, getString(R.string.following))
+            com.github.andreyasadchy.xtra.ui.mobile.MobileUi.setupMobileToolbar(
+                toolbar,
+                activity,
+                getString(R.string.following),
+                showPlatformSwitcher = true,
+            )
             toolbar.menu.findItem(R.id.login).title = if (isLoggedIn) getString(R.string.log_out) else getString(R.string.log_in)
             toolbar.setOnMenuItemClickListener { menuItem ->
                 when (menuItem.itemId) {

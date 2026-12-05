@@ -108,9 +108,12 @@ class TvMenuState {
     var suppressFocusCallback = false
     var isNowPlayingOpenFocused by mutableStateOf(false)
     var isNowPlayingCloseFocused by mutableStateOf(false)
+    var isPlatformSwitcherFocused by mutableStateOf(false)
+    var onPlatformSelect: (com.github.andreyasadchy.xtra.platform.PlatformFilter) -> Unit = {}
+    var onPlatformCycle: () -> Unit = {}
     internal var nowPlayingCloseFocusRequester: FocusRequester? = null
 
-    fun hasFocusedEntry(): Boolean = focusedId != 0 || isNowPlayingOpenFocused || isNowPlayingCloseFocused
+    fun hasFocusedEntry(): Boolean = focusedId != 0 || isNowPlayingOpenFocused || isNowPlayingCloseFocused || isPlatformSwitcherFocused
 
     fun focusNowPlayingClose(): Boolean {
         val req = nowPlayingCloseFocusRequester ?: return false
@@ -316,11 +319,17 @@ fun TvSideMenu(state: TvMenuState, onClick: (Int) -> Unit) {
     val nowPlayingAt = items.indexOfFirst { it !== account && it.group != TvMenuState.GROUP_TOP }.coerceAtLeast(0)
     val nowPlayingOpenRequester = remember { FocusRequester() }
     val nowPlayingCloseRequester = remember { FocusRequester() }
+    val platformSwitcherRequester = remember { FocusRequester() }
+    val showPlatformSwitcher = com.github.andreyasadchy.xtra.platform.PlatformState.composeKickEnabled
+    val platformSwitcherAt = if (account != null) 1 else 0
     androidx.compose.runtime.SideEffect {
         state.nowPlayingCloseFocusRequester = if (playing != null && !collapsed) nowPlayingCloseRequester else null
         if (playing == null || collapsed || !menuHasFocus) {
             state.isNowPlayingOpenFocused = false
             state.isNowPlayingCloseFocused = false
+        }
+        if (!showPlatformSwitcher || !menuHasFocus) {
+            state.isPlatformSwitcherFocused = false
         }
     }
     androidx.compose.runtime.DisposableEffect(Unit) {
@@ -328,10 +337,14 @@ fun TvSideMenu(state: TvMenuState, onClick: (Int) -> Unit) {
             state.nowPlayingCloseFocusRequester = null
             state.isNowPlayingOpenFocused = false
             state.isNowPlayingCloseFocused = false
+            state.isPlatformSwitcherFocused = false
         }
     }
     val slots = buildList {
         items.forEachIndexed { index, item ->
+            if (showPlatformSwitcher && index == platformSwitcherAt) {
+                add(platformSwitcherRequester)
+            }
             if (index == nowPlayingAt && playing != null && !collapsed) {
                 add(nowPlayingOpenRequester)
             }
@@ -607,6 +620,37 @@ fun TvSideMenu(state: TvMenuState, onClick: (Int) -> Unit) {
                 }
         ) {
             items.forEachIndexed { index, item ->
+                if (showPlatformSwitcher && index == platformSwitcherAt) {
+                    Spacer(Modifier.height(6.dp))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .onGloballyPositioned { coords ->
+                                val y = coords.positionInParent().y.toInt()
+                                val h = coords.size.height
+                                slotBounds[platformSwitcherRequester] = y to h
+                            }
+                    ) {
+                        TvSideMenuPlatformSwitcher(
+                            collapsed = collapsed,
+                            openProgress = openProvider(),
+                            focusRequester = platformSwitcherRequester,
+                            onFocused = { isFocused ->
+                                state.isPlatformSwitcherFocused = isFocused
+                                if (isFocused && !collapsed) {
+                                    focusedRequester = platformSwitcherRequester
+                                    focusedEntryId = 0
+                                    state.focusedId = 0
+                                    state.isNowPlayingOpenFocused = false
+                                    state.isNowPlayingCloseFocused = false
+                                }
+                            },
+                            onSelect = { filter -> state.onPlatformSelect(filter) },
+                            onCycle = { state.onPlatformCycle() },
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
                 val hasNowPlayingHere = index == nowPlayingAt && playing != null
                 if (hasNowPlayingHere) {
                     Spacer(Modifier.height(8.dp))

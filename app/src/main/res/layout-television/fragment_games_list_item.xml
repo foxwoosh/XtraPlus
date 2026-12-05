@@ -54,6 +54,41 @@
                 tools:visibility="visible" />
 
             <LinearLayout
+                android:id="@+id/platformBadgeContainer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_platform_badge"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="5dp"
+                android:paddingTop="3dp"
+                android:paddingEnd="5dp"
+                android:paddingBottom="3dp"
+                android:visibility="gone"
+                app:layout_constraintStart_toStartOf="@id/gameImage"
+                app:layout_constraintTop_toTopOf="@id/gameImage">
+
+                <ImageView
+                    android:id="@+id/platformBadgeTwitch"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_platform_twitch"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/platformBadgeKick"
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:layout_marginStart="4dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_platform_kick"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/layout1"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"

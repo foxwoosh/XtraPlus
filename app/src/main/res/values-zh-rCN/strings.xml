@@ -1581,4 +1581,22 @@
     <string name="tv_buffer_reset_default">恢复默认值</string>
     <string name="tv_buffer_reset_default_summary">恢复推荐的默认缓冲与直播延迟设置</string>
     <string name="tv_buffer_reset_done">缓冲设置已恢复为默认值</string>
+    <string name="platform_twitch">Twitch</string>
+    <string name="platform_kick">Kick</string>
+    <string name="platform_all">全部</string>
+    <string name="kick_enabled_title">显示 Kick</string>
+    <string name="kick_enabled_summary">在 Twitch 旁添加 Kick 并提供快速切换（Twitch、Kick、全部）</string>
+    <string name="kick_auto_green_theme_title">自动应用 Kick 绿色主题</string>
+    <string name="kick_auto_green_theme_summary">浏览 Kick 时自动将强调色切换为 Kick 绿色</string>
+    <string name="kick_account_title">Kick 账号</string>
+    <string name="kick_account_summary_signed_out">登录 Kick 以同步关注并在聊天室发言</string>
+    <string name="kick_account_summary_signed_in">Kick：%1$s</string>
+    <string name="kick_login_web_title">在 kick.com 登录</string>
+    <string name="kick_login_web_description">在浏览器窗口中登录您的 Kick 账号。您的 Twitch 账号不会受到任何影响。</string>
+    <string name="kick_login_web_button">登录 Kick</string>
+    <string name="kick_login_success">已登录 Kick：%1$s</string>
+    <string name="kick_logged_out">已退出 Kick 登录</string>
+    <string name="kick_chat_connect_failed">无法连接到 Kick 聊天室</string>
+    <string name="kick_login_required_chat">请在设置中登录 Kick 账号后再发送消息</string>
+    <string name="kick_chat_send_failed">无法向 Kick 聊天室发送消息</string>
 </resources>

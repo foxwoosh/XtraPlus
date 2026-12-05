@@ -34,7 +34,10 @@ class FollowedStreamsViewModel(
     val sortText = MutableStateFlow<CharSequence?>(null)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val flow = sortState.flatMapLatest {
+    val flow = kotlinx.coroutines.flow.combine(
+        sortState,
+        com.github.andreyasadchy.xtra.platform.PlatformState.activePlatform,
+    ) { s, p -> s to p }.flatMapLatest {
         Pager(
             if (applicationContext.prefs().getString(C.COMPACT_STREAMS, "disabled") != "disabled") {
                 PagingConfig(pageSize = 30, prefetchDistance = 10, initialLoadSize = 30)
@@ -53,8 +56,7 @@ class FollowedStreamsViewModel(
         sortState.value = sort
     }
 
-    /** Source of the list, also used by the player to load the list again (the other streams, left / right). */
-    fun createSource() = FollowedStreamsDataSource(
+    private fun createTwitchSource() = FollowedStreamsDataSource(
         userId = applicationContext.tokenPrefs().getString(C.USER_ID, null),
         localChannelFollowsRepository = localChannelFollowsRepository,
         gqlHeaders = TwitchApiHelper.getGQLAccountHeaders(applicationContext),
@@ -65,6 +67,31 @@ class FollowedStreamsViewModel(
         networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
         sort = sortState.value,
     )
+
+    /** Source of the list, also used by the player to load the list again (the other streams, left / right). */
+    fun createSource(): androidx.paging.PagingSource<Int, com.github.andreyasadchy.xtra.model.ui.Stream> {
+        val activePlatform = com.github.andreyasadchy.xtra.platform.PlatformState.current
+        if (activePlatform == com.github.andreyasadchy.xtra.platform.PlatformFilter.TWITCH) {
+            return createTwitchSource()
+        }
+        val kickRepo = (applicationContext.applicationContext as XtraApp).xtraModule.kickRepository
+        val kickSource = com.github.andreyasadchy.xtra.repository.datasource.KickFollowedStreamsDataSource(
+            kickRepository = kickRepo,
+            localFollowsRepository = localChannelFollowsRepository,
+        )
+        if (activePlatform == com.github.andreyasadchy.xtra.platform.PlatformFilter.KICK) {
+            return kickSource
+        }
+        return com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource(
+            twitchSource = createTwitchSource(),
+            kickSource = kickSource,
+            merge = { t, k ->
+                com.github.andreyasadchy.xtra.ui.tv.TvFavorites.load(applicationContext)
+                val favs = com.github.andreyasadchy.xtra.ui.tv.TvFavorites.items.value.map { it.login }
+                com.github.andreyasadchy.xtra.platform.PlatformMerge.mergeStreams(t, k, favoriteOrder = favs)
+            },
+        )
+    }
 
     companion object {
         val FollowedStreamsViewModelFactory = viewModelFactory {

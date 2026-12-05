@@ -18,9 +18,16 @@ object TvAccent {
     /** A snapshot state: the Compose screens follow its changes. */
     private val state = androidx.compose.runtime.mutableStateOf<Int?>(null)
 
-    /** The ambiance color, null when none is chosen. */
+    /** The ambiance color, null when none is chosen (or Kick green when in Kick mode with auto-green enabled). */
     val current: Int?
-        get() = state.value
+        get() = if (com.github.andreyasadchy.xtra.platform.PlatformState.composeKickEnabled &&
+            com.github.andreyasadchy.xtra.platform.PlatformState.composeKickAutoGreen &&
+            com.github.andreyasadchy.xtra.platform.PlatformState.composePlatform == com.github.andreyasadchy.xtra.platform.PlatformFilter.KICK
+        ) {
+            com.github.andreyasadchy.xtra.platform.PlatformState.KICK_GREEN
+        } else {
+            state.value
+        }
 
     fun init(context: Context) {
         state.value = TvAmbient.color(context)

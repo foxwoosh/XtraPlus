@@ -415,6 +415,14 @@ class XtraModule(application: Application) {
                 Migration(40, 41) { db ->
                     db.execSQL("UPDATE videos SET lastSegmentUrl = NULL")
                 },
+                Migration(41, 42) { db ->
+                    db.execSQL("ALTER TABLE local_follows ADD COLUMN platform TEXT NOT NULL DEFAULT 'twitch'")
+                    db.execSQL("ALTER TABLE local_follows_games ADD COLUMN platform TEXT NOT NULL DEFAULT 'twitch'")
+                    db.execSQL("ALTER TABLE playback_states ADD COLUMN platform TEXT NOT NULL DEFAULT 'twitch'")
+                    db.execSQL("ALTER TABLE playback_states ADD COLUMN kickPlaybackUrl TEXT")
+                    db.execSQL("ALTER TABLE playback_states ADD COLUMN kickChatroomId TEXT")
+                    db.execSQL("ALTER TABLE bookmarks ADD COLUMN platform TEXT NOT NULL DEFAULT 'twitch'")
+                },
             )
         }.build()
     }
@@ -477,5 +485,28 @@ class XtraModule(application: Application) {
 
     val savedFiltersRepository by lazy {
         SavedFiltersRepository(database.savedFilters())
+    }
+
+    val kickAuthManager by lazy {
+        com.github.andreyasadchy.xtra.kick.KickAuthManager()
+    }
+
+    val kickHttpClient by lazy {
+        com.github.andreyasadchy.xtra.kick.KickHttpClient(
+            context = application,
+            cronetEngine = cronetEngine,
+            cronetExecutor = cronetExecutor.value,
+            okHttpClient = okHttpClient.value,
+            authManager = kickAuthManager,
+        )
+    }
+
+    val kickRepository by lazy {
+        com.github.andreyasadchy.xtra.kick.KickRepository(
+            context = application,
+            http = kickHttpClient,
+            authManager = kickAuthManager,
+            json = json,
+        )
     }
 }

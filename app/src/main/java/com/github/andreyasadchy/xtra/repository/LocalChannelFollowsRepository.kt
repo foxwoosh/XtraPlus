@@ -18,8 +18,20 @@ class LocalChannelFollowsRepository(
         localChannelFollowsDao.getAll()
     }
 
+    suspend fun getAllByPlatform(platform: String) = withContext(Dispatchers.IO) {
+        localChannelFollowsDao.getAllByPlatform(platform)
+    }
+
+    suspend fun getAllEveryPlatform() = withContext(Dispatchers.IO) {
+        localChannelFollowsDao.getAllEveryPlatform()
+    }
+
     suspend fun getById(id: String) = withContext(Dispatchers.IO) {
         localChannelFollowsDao.getById(id)
+    }
+
+    suspend fun getByLoginAndPlatform(login: String, platform: String) = withContext(Dispatchers.IO) {
+        localChannelFollowsDao.getByLoginAndPlatform(login, platform)
     }
 
     suspend fun save(item: LocalChannelFollow) = withContext(Dispatchers.IO) {

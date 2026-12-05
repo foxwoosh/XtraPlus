@@ -1581,4 +1581,22 @@
     <string name="tv_buffer_reset_default">Restablecer valores predeterminados</string>
     <string name="tv_buffer_reset_default_summary">Restaura os valores recomendados do perfil Predeterminado</string>
     <string name="tv_buffer_reset_done">Axustes de búfer restablecidos aos valores predeterminados</string>
+    <string name="platform_twitch">Twitch</string>
+    <string name="platform_kick">Kick</string>
+    <string name="platform_all">Todos</string>
+    <string name="kick_enabled_title">Mostrar Kick</string>
+    <string name="kick_enabled_summary">Engade Kick xunto a Twitch cun selector rápido (Twitch, Kick, Todos)</string>
+    <string name="kick_auto_green_theme_title">Tema verde automático en Kick</string>
+    <string name="kick_auto_green_theme_summary">Cambia a cor de acento a verde Kick ao navegar por Kick</string>
+    <string name="kick_account_title">Conta de Kick</string>
+    <string name="kick_account_summary_signed_out">Inicia sesión en Kick para sincronizar seguidos e chatear</string>
+    <string name="kick_account_summary_signed_in">Kick: %1$s</string>
+    <string name="kick_login_web_title">Iniciar sesión en kick.com</string>
+    <string name="kick_login_web_description">Inicia sesión coa túa conta de Kick no navegador. As túas contas de Twitch permanecen intactas.</string>
+    <string name="kick_login_web_button">Iniciar sesión en Kick</string>
+    <string name="kick_login_success">Sesión iniciada en Kick como %1$s</string>
+    <string name="kick_logged_out">Sesión pechada en Kick</string>
+    <string name="kick_chat_connect_failed">Non se puido conectar ao chat de Kick</string>
+    <string name="kick_login_required_chat">Inicia sesión en Kick en Axustes para enviar mensaxes</string>
+    <string name="kick_chat_send_failed">Non se puido enviar a mensaxe ao chat de Kick</string>
 </resources>

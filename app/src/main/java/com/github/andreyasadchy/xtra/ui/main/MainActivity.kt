@@ -2160,6 +2160,14 @@ class MainActivity : AppCompatActivity() {
             stopTvPlayback()
             tvMenuState.focusSelected()
         }
+        tvMenuState.onPlatformSelect = { filter ->
+            com.github.andreyasadchy.xtra.platform.PlatformState.setPlatform(this, filter)
+            refreshTvAmbientColor()
+        }
+        tvMenuState.onPlatformCycle = {
+            com.github.andreyasadchy.xtra.platform.PlatformState.cyclePlatform(this)
+            refreshTvAmbientColor()
+        }
         // a preview with sound plays over the stream kept in the background: only the preview is heard
         com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.onPreviewSound = { playing ->
             (playerFragment as? PlayerFragment)?.takeIf { !it.isMaximizedPlayer() }?.setDucked(playing)
@@ -3805,6 +3813,9 @@ class MainActivity : AppCompatActivity() {
             thumbnail = stream.thumbnail,
             createdAt = stream.createdAt,
             viewerCount = stream.viewerCount,
+            platform = stream.platform.wire,
+            kickPlaybackUrl = stream.kickPlaybackUrl,
+            kickChatroomId = stream.kickChatroomId,
         )
         BasePlaybackService.pendingImmediatePlaybackState = state
         viewModel.savePlaybackState(state) {
@@ -3900,13 +3911,17 @@ class MainActivity : AppCompatActivity() {
                 }
                 first = false
                 if (index >= 0 && queue.size > 1) {
-                    com.github.andreyasadchy.xtra.ui.player.TvStreamPrefetch.prepareNeighbors(
-                        this@MainActivity,
-                        listOf(
-                            queue[Math.floorMod(index - 1, queue.size)].channelLogin,
-                            queue[Math.floorMod(index + 1, queue.size)].channelLogin,
-                        ).filter { it != login }
-                    )
+                    val twitchNeighbors = listOf(
+                        queue[Math.floorMod(index - 1, queue.size)],
+                        queue[Math.floorMod(index + 1, queue.size)],
+                    ).filter { it.platform == com.github.andreyasadchy.xtra.platform.Platform.TWITCH && it.channelLogin != login }
+                        .map { it.channelLogin }
+                    if (twitchNeighbors.isNotEmpty()) {
+                        com.github.andreyasadchy.xtra.ui.player.TvStreamPrefetch.prepareNeighbors(
+                            this@MainActivity,
+                            twitchNeighbors,
+                        )
+                    }
                 }
                 kotlinx.coroutines.delay(90_000L)
             }
@@ -3916,12 +3931,14 @@ class MainActivity : AppCompatActivity() {
     fun startVideo(video: Video, offset: Long?, ignoreSavedPosition: Boolean = false, qualities: String? = null) {
         currentClipId = null
         if (video.id != null) {
-            if (isTv) {
+            if (isTv && video.platform == com.github.andreyasadchy.xtra.platform.Platform.TWITCH) {
                 if (video.subOnly || com.github.andreyasadchy.xtra.ui.tv.TvSubOnlyVodCache.isSubOnly(video.id)) {
                     com.github.andreyasadchy.xtra.ui.tv.TvResumeHistory.markSubOnly(video.id)
                 }
             }
-            com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.onExplicitVodOpened(this, video.id)
+            if (video.platform == com.github.andreyasadchy.xtra.platform.Platform.TWITCH) {
+                com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.onExplicitVodOpened(this, video.id)
+            }
             com.github.andreyasadchy.xtra.ui.player.ExoPlayerService.pendingDvrResume = null
             currentStream = null
             dvrStream = null
@@ -3957,6 +3974,8 @@ class MainActivity : AppCompatActivity() {
             videoAnimatedPreviewURL = video.animatedPreviewURL,
             position = offset,
             qualities = qualities,
+            platform = video.platform.wire,
+            kickPlaybackUrl = video.kickPlaybackUrl,
         )
         BasePlaybackService.pendingImmediatePlaybackState = state
         viewModel.savePlaybackState(state)
@@ -3964,7 +3983,7 @@ class MainActivity : AppCompatActivity() {
             video.id?.toLongOrNull()?.let { id ->
                 viewModel.saveVideoPosition(id, offset ?: 0)
             }
-            if ((offset == null || offset == 0L) && !video.id.isNullOrBlank()) {
+            if (video.platform == com.github.andreyasadchy.xtra.platform.Platform.TWITCH && (offset == null || offset == 0L) && !video.id.isNullOrBlank()) {
                 com.github.andreyasadchy.xtra.ui.tv.TvVodHistorySync.pushPositionAsync(
                     context = this,
                     xtraModule = (application as com.github.andreyasadchy.xtra.XtraApp).xtraModule,
@@ -4050,6 +4069,8 @@ class MainActivity : AppCompatActivity() {
             videoOffsetSeconds = clip.videoOffsetSeconds,
             videoCreatedAt = clip.videoCreatedAt,
             videoAnimatedPreviewURL = clip.videoAnimatedPreviewURL,
+            platform = clip.platform.wire,
+            kickPlaybackUrl = clip.kickClipUrl,
         )
         BasePlaybackService.pendingImmediatePlaybackState = state
         viewModel.savePlaybackState(state)

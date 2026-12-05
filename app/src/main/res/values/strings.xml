@@ -1602,4 +1602,22 @@
     <string name="tv_buffer_reset_default">Reset to default values</string>
     <string name="tv_buffer_reset_default_summary">Restore the recommended Default buffer and live latency values</string>
     <string name="tv_buffer_reset_done">Buffer settings reset to default</string>
+    <string name="platform_twitch">Twitch</string>
+    <string name="platform_kick">Kick</string>
+    <string name="platform_all">All</string>
+    <string name="kick_enabled_title">Show Kick</string>
+    <string name="kick_enabled_summary">Add Kick alongside Twitch with a quick platform switcher (Twitch, Kick, All)</string>
+    <string name="kick_auto_green_theme_title">Automatic Kick green theme</string>
+    <string name="kick_auto_green_theme_summary">Switch accent color to Kick green when browsing Kick</string>
+    <string name="kick_account_title">Kick account</string>
+    <string name="kick_account_summary_signed_out">Sign in to Kick to sync follows and chat on Kick</string>
+    <string name="kick_account_summary_signed_in">Kick: %1$s</string>
+    <string name="kick_login_web_title">Sign in on kick.com</string>
+    <string name="kick_login_web_description">Sign in with your Kick account in the browser window. Your Twitch accounts stay completely untouched.</string>
+    <string name="kick_login_web_button">Sign in to Kick</string>
+    <string name="kick_login_success">Signed in to Kick as %1$s</string>
+    <string name="kick_logged_out">Signed out of Kick</string>
+    <string name="kick_chat_connect_failed">Could not connect to Kick chat</string>
+    <string name="kick_login_required_chat">Sign in to Kick in Settings or Account to send chat messages</string>
+    <string name="kick_chat_send_failed">Could not send message to Kick chat</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.github.andreyasadchy.xtra.model.ui
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -9,6 +10,8 @@ class LocalChannelFollow(
     var userLogin: String? = null,
     var userName: String? = null,
     var channelLogo: String? = null,
+    @ColumnInfo(defaultValue = "twitch")
+    val platform: String = "twitch",
 ) {
 
     @PrimaryKey(autoGenerate = true)

@@ -49,4 +49,30 @@
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="kick_enabled"
+        android:summary="@string/kick_enabled_summary"
+        android:title="@string/kick_enabled_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:dependency="kick_enabled"
+        android:key="kick_auto_green_theme"
+        android:summary="@string/kick_auto_green_theme_summary"
+        android:title="@string/kick_auto_green_theme_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
+    <Preference
+        android:dependency="kick_enabled"
+        android:key="kick_account"
+        android:persistent="false"
+        android:summary="@string/kick_account_summary_signed_out"
+        android:title="@string/kick_account_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
 </androidx.preference.PreferenceScreen>

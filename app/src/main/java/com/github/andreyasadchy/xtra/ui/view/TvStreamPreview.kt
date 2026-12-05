@@ -50,9 +50,25 @@ class TvStreamPreview(
     private var loadJob: Job? = null
     private var pendingCard: View? = null
     private var pendingLogin: String? = null
+    private var pendingStream: com.github.andreyasadchy.xtra.model.ui.Stream? = null
     private val startAction = Runnable { start() }
     /** Stream whose preview plays: its last picture is kept when it stops. */
     private var playingLogin: String? = null
+
+    fun schedule(card: View, stream: com.github.andreyasadchy.xtra.model.ui.Stream) {
+        val login = stream.channelLogin
+        if (card == this.card || card == pendingCard) {
+            return
+        }
+        stop()
+        if (login.isNullOrBlank() || !recyclerView.context.prefs().getBoolean(C.UI_TV_PREVIEW, true) || (!inPlayer && TvPreviewSource.suspended)) {
+            return
+        }
+        pendingCard = card
+        pendingLogin = login
+        pendingStream = stream
+        recyclerView.postDelayed(startAction, TvPreviewSource.startDelayMs(recyclerView.context))
+    }
 
     fun schedule(card: View, channelLogin: String?) {
         if (card == this.card || card == pendingCard) {
@@ -64,14 +80,17 @@ class TvStreamPreview(
         }
         pendingCard = card
         pendingLogin = channelLogin
+        pendingStream = null
         recyclerView.postDelayed(startAction, TvPreviewSource.startDelayMs(recyclerView.context))
     }
 
     private fun start() {
         val card = pendingCard as? MaterialCardView ?: return
         val login = pendingLogin ?: return
+        val stream = pendingStream
         pendingCard = null
         pendingLogin = null
+        pendingStream = null
         // the focus already left the card
         if (!card.hasFocus()) return
         val thumbnail = card.findViewById<View>(R.id.thumbnail)?.takeIf { it.isShown && it.width > 0 } ?: return
@@ -80,7 +99,11 @@ class TvStreamPreview(
         playingLogin = login
         loadJob = owner.lifecycleScope.launch {
             val context = recyclerView.context
-            val url = TvPreviewSource.getPlaylistUrl(context, login)
+            val url = if (stream != null) {
+                TvPreviewSource.getPlaylistUrl(context, stream)
+            } else {
+                TvPreviewSource.getPlaylistUrl(context, login)
+            }
             if (url == null || this@TvStreamPreview.card != card || !card.hasFocus() || (!inPlayer && TvPreviewSource.suspended)) {
                 return@launch
             }

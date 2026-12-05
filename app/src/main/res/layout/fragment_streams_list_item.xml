@@ -96,6 +96,21 @@
                 tools:visibility="visible" />
 
             <ImageView
+                android:id="@+id/platformBadge"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="6dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_platform_badge"
+                android:padding="4dp"
+                android:scaleType="fitCenter"
+                android:visibility="gone"
+                app:layout_constraintStart_toEndOf="@id/mobileLiveBadge"
+                app:layout_constraintTop_toTopOf="@id/thumbnail"
+                tools:src="@drawable/ic_platform_kick"
+                tools:visibility="visible" />
+
+            <ImageView
                 android:id="@+id/userImage"
                 style="@style/UserPicture"
                 android:layout_marginStart="12dp"

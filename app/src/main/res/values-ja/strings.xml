@@ -1581,4 +1581,22 @@
     <string name="tv_buffer_reset_default">デフォルト値にリセット</string>
     <string name="tv_buffer_reset_default_summary">推奨されるデフォルトのバッファーとライブ遅延設定に戻します</string>
     <string name="tv_buffer_reset_done">バッファー設定をデフォルトにリセットしました</string>
+    <string name="platform_twitch">Twitch</string>
+    <string name="platform_kick">Kick</string>
+    <string name="platform_all">すべて</string>
+    <string name="kick_enabled_title">Kick を表示</string>
+    <string name="kick_enabled_summary">Twitch と並べて Kick を素早く切り替えられるようにします（Twitch / Kick / すべて）</string>
+    <string name="kick_auto_green_theme_title">Kick グリーンテーマを自動適用</string>
+    <string name="kick_auto_green_theme_summary">Kick 表示時にアクセントカラーを自動で Kick グリーンに切り替えます</string>
+    <string name="kick_account_title">Kick アカウント</string>
+    <string name="kick_account_summary_signed_out">Kick にログインしてフォロー同期とチャットを利用します</string>
+    <string name="kick_account_summary_signed_in">Kick: %1$s</string>
+    <string name="kick_login_web_title">kick.com でログイン</string>
+    <string name="kick_login_web_description">ブラウザ画面で Kick アカウントにログインします。Twitch アカウントには影響しません。</string>
+    <string name="kick_login_web_button">Kick にログイン</string>
+    <string name="kick_login_success">%1$s として Kick にログインしました</string>
+    <string name="kick_logged_out">Kick からログアウトしました</string>
+    <string name="kick_chat_connect_failed">Kick チャットに接続できませんでした</string>
+    <string name="kick_login_required_chat">メッセージを送信するには設定から Kick にログインしてください</string>
+    <string name="kick_chat_send_failed">Kick チャットにメッセージを送信できませんでした</string>
 </resources>

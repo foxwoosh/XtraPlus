@@ -88,6 +88,9 @@ class ChatViewModel(
     private var chatWriteIRCSocket: ChatWriteIRCSocket? = null
     private var chatReadWebSocket: ChatReadWebSocket? = null
     private var chatWriteWebSocket: ChatWriteWebSocket? = null
+    private var kickChatSocket: com.github.andreyasadchy.xtra.kick.KickCentrifugoChatWebSocket? = null
+    private var activePlatform: com.github.andreyasadchy.xtra.platform.Platform = com.github.andreyasadchy.xtra.platform.Platform.TWITCH
+    private var activeKickChatroomId: String? = null
     private var chatReadJob: Job? = null
     private var chatWriteJob: Job? = null
     private var eventSub: EventSubWebSocket? = null
@@ -382,7 +385,24 @@ class ChatViewModel(
         loadInitialPinnedAndCoStreamers(null, roomId, login)
     }
 
-    fun startLive(networkLibrary: String?, useGQLRecentMessages: Boolean, recentMessagesUrl: String?, channelId: String?, channelLogin: String?, channelName: String?, streamId: String?) {
+    fun startLive(
+        networkLibrary: String?,
+        useGQLRecentMessages: Boolean,
+        recentMessagesUrl: String?,
+        channelId: String?,
+        channelLogin: String?,
+        channelName: String?,
+        streamId: String?,
+        platform: com.github.andreyasadchy.xtra.platform.Platform = com.github.andreyasadchy.xtra.platform.Platform.TWITCH,
+        kickChatroomId: String? = null,
+    ) {
+        activePlatform = platform
+        if (platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) {
+            if (kickChatSocket == null && channelLogin != null) {
+                startKickLiveChat(channelId, channelLogin, channelName, kickChatroomId)
+            }
+            return
+        }
         if (chatReadIRCSocket == null && chatReadWebSocket == null && eventSub == null && channelLogin != null) {
             messageLimit = applicationContext.prefs().getInt(C.CHAT_LIMIT, 600)
             this.streamId = streamId
@@ -2010,6 +2030,107 @@ class ChatViewModel(
                     stvEventApi?.disconnect(stvEventApiJob)
                 }
             }
+            if (kickChatSocket != null) {
+                val socket = kickChatSocket
+                kickChatSocket = null
+                MainScope().launch(Dispatchers.IO) {
+                    socket?.disconnect(chatReadJob)
+                }
+            }
+        }
+    }
+
+    private fun startKickLiveChat(
+        initialChannelId: String?,
+        channelSlug: String,
+        channelName: String?,
+        initialChatroomId: String?,
+    ) {
+        stopLiveChat()
+        started = true
+        messageLimit = applicationContext.prefs().getInt(C.CHAT_LIMIT, 600)
+        resolvedChannelId = initialChannelId?.takeIf { it.isNotBlank() }
+        activeChannelLogin = channelSlug
+        activeKickChatroomId = initialChatroomId?.takeIf { it.isNotBlank() }
+        pinnedMessage.value = null
+        coStreamers.value = emptyList()
+        addChatter(channelName ?: channelSlug)
+
+        val module = (applicationContext.applicationContext as com.github.andreyasadchy.xtra.XtraApp).xtraModule
+        ownUserLogin = module.kickAuthManager.getUsername(applicationContext)
+        ownUserId = module.kickAuthManager.getUserId(applicationContext)
+
+        chatReadJob = viewModelScope.launch(Dispatchers.IO) {
+            val info = if (activeKickChatroomId.isNullOrBlank() || resolvedChannelId.isNullOrBlank()) {
+                runCatching { module.kickRepository.getChannel(channelSlug) }.getOrNull()
+            } else null
+
+            val chatroomId = activeKickChatroomId ?: info?.chatroomId
+            val chId = resolvedChannelId ?: info?.channelId
+            val kickUserId = info?.userId
+            if (!chId.isNullOrBlank()) resolvedChannelId = chId
+            if (!chatroomId.isNullOrBlank()) activeKickChatroomId = chatroomId
+
+            if (chatroomId.isNullOrBlank()) {
+                onMessage(ChatMessage(systemMsg = ContextCompat.getString(applicationContext, R.string.kick_chat_connect_failed)))
+                return@launch
+            }
+
+            // Load Kick native emotes + 7TV Kick emotes in parallel
+            launch {
+                val nativeEmotes = runCatching { module.kickRepository.getNativeEmotes(channelSlug) }.getOrDefault(emptyList())
+                val stvEmotes = if (!kickUserId.isNullOrBlank()) {
+                    runCatching { module.kickRepository.get7tvKickEmotes(kickUserId) }.getOrDefault(emptyList())
+                } else emptyList()
+                if (nativeEmotes.isNotEmpty() || stvEmotes.isNotEmpty()) {
+                    synchronized(thirdPartyEmotes) {
+                        thirdPartyEmotes.addAll(stvEmotes)
+                    }
+                    synchronized(userEmotes) {
+                        userEmotes.addAll(nativeEmotes)
+                    }
+                    reloadMessages.value = true
+                }
+            }
+
+            // Load recent Kick chat history if enabled
+            if (applicationContext.prefs().getBoolean(C.CHAT_RECENT, true) && !chId.isNullOrBlank()) {
+                val history = runCatching { module.kickRepository.getChatHistory(chId) }.getOrDefault(emptyList())
+                for (msg in history) {
+                    onMessage(com.github.andreyasadchy.xtra.kick.KickCentrifugoChatWebSocket.toChatMessage(msg))
+                }
+            }
+
+            val ws = com.github.andreyasadchy.xtra.kick.KickCentrifugoChatWebSocket(
+                chatroomId = chatroomId,
+                channelId = chId,
+                json = json,
+                listener = object : com.github.andreyasadchy.xtra.kick.KickCentrifugoChatWebSocket.Listener {
+                    override suspend fun onConnect() {
+                        onMessage(ChatMessage(systemMsg = ContextCompat.getString(applicationContext, R.string.chat_join).format(channelSlug)))
+                    }
+
+                    override suspend fun onChatMessage(message: ChatMessage) {
+                        addChatter(message.userName)
+                        onMessage(message)
+                    }
+
+                    override suspend fun onMessageDeleted(messageId: String) {
+                        synchronized(chatMessages) {
+                            chatMessages.find { it.id == messageId }?.deleted = true
+                        }
+                        reloadMessages.value = true
+                    }
+
+                    override suspend fun onDisconnect(reason: String) {
+                        if (started) {
+                            onMessage(ChatMessage(systemMsg = ContextCompat.getString(applicationContext, R.string.disconnected)))
+                        }
+                    }
+                },
+            )
+            kickChatSocket = ws
+            ws.connect(viewModelScope)
         }
     }
 
@@ -3084,6 +3205,27 @@ class ChatViewModel(
         if (!message.startsWith("/")) {
             // statistics of the TV home
             com.github.andreyasadchy.xtra.ui.tv.TvStats.addMessage(applicationContext)
+        }
+        if (activePlatform == com.github.andreyasadchy.xtra.platform.Platform.KICK) {
+            viewModelScope.launch {
+                val module = (applicationContext.applicationContext as com.github.andreyasadchy.xtra.XtraApp).xtraModule
+                val roomId = activeKickChatroomId
+                if (!module.kickAuthManager.isLoggedIn(applicationContext)) {
+                    val notice = ContextCompat.getString(applicationContext, R.string.kick_login_required_chat)
+                    chatRestrictionToast.emit(notice)
+                    onMessage(ChatMessage(systemMsg = notice))
+                    return@launch
+                }
+                if (roomId.isNullOrBlank()) return@launch
+                try {
+                    module.kickRepository.sendChatMessage(roomId, message.toString(), replyId)
+                } catch (e: Exception) {
+                    val err = e.message ?: ContextCompat.getString(applicationContext, R.string.kick_chat_send_failed)
+                    chatRestrictionToast.emit(err)
+                    onMessage(ChatMessage(systemMsg = err))
+                }
+            }
+            return
         }
         if (useApiCommands) {
             viewModelScope.launch {

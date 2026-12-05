@@ -635,9 +635,25 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
         val ctx = context ?: return
         findNavController().navigate(
             if (ctx.prefs().getBoolean(C.UI_GAME_PAGER, true)) {
-                GamePagerFragmentDirections.actionGlobalGamePagerFragment(gameId = game.id, gameSlug = game.slug, gameName = game.name, boxArt = game.boxArt)
+                GamePagerFragmentDirections.actionGlobalGamePagerFragment(
+                    gameId = game.id,
+                    gameSlug = game.slug,
+                    gameName = game.name,
+                    boxArt = game.boxArt,
+                    platform = game.platform.wire,
+                    kickGameId = game.kickId,
+                    kickGameSlug = game.kickSlug,
+                )
             } else {
-                GameMediaFragmentDirections.actionGlobalGameMediaFragment(gameId = game.id, gameSlug = game.slug, gameName = game.name, boxArt = game.boxArt)
+                GameMediaFragmentDirections.actionGlobalGameMediaFragment(
+                    gameId = game.id,
+                    gameSlug = game.slug,
+                    gameName = game.name,
+                    boxArt = game.boxArt,
+                    platform = game.platform.wire,
+                    kickGameId = game.kickId,
+                    kickGameSlug = game.kickSlug,
+                )
             }
         )
     }
@@ -1035,7 +1051,7 @@ class TvHomeFragment : Fragment(), com.github.andreyasadchy.xtra.ui.tv.TvPreview
             ) {
                 return@launch
             }
-            val url = com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.getPlaylistUrl(context, login) ?: return@launch
+            val url = com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.getPlaylistUrl(context, stream) ?: return@launch
             if (com.github.andreyasadchy.xtra.ui.tv.TvPreviewSource.suspended ||
                 (activity as? MainActivity)?.isTvSideMenuOpen() == true
             ) {

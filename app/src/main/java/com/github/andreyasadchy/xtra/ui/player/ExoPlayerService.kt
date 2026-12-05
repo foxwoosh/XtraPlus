@@ -1630,6 +1630,10 @@ class ExoPlayerService : BasePlaybackService() {
             channelLogin?.let { TvStreamPrefetch.forget(it) }
         }
         channelLogin?.let { channelLogin ->
+            if (platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) {
+                loadKickStream(channelLogin, restorePauseState, restart)
+                return
+            }
             if (TvExperimentalAdblock.isExperimentalEnabled(this@ExoPlayerService) && quality?.name != VideoQuality.CHAT_ONLY_QUALITY) {
                 val outcome = TvExperimentalAdblock.resolveLiveVod(
                     context = this@ExoPlayerService,
@@ -2165,7 +2169,135 @@ class ExoPlayerService : BasePlaybackService() {
             }
     }
 
+    private suspend fun loadKickStream(channelSlug: String, restorePauseState: Boolean, restart: Boolean) {
+        experimentalVodActive = false
+        experimentalVodUserRewound = false
+        experimentalFallback = ExperimentalFallback.NONE
+        clearExperimentalBadgeNotice()
+        checkFirstPlaylist = false
+        firstPlaylistAd = false
+        adRollType = null
+
+        val info = runCatching {
+            xtraModule.kickRepository.getChannel(channelSlug, forceRefresh = restart || kickPlaybackUrl.isNullOrBlank())
+        }.getOrNull()
+        val resolvedUrl = info?.playbackUrl?.takeIf { it.isNotBlank() }
+            ?: kickPlaybackUrl?.takeIf { it.isNotBlank() }
+
+        if (info != null) {
+            if (channelId.isNullOrBlank()) channelId = info.channelId
+            if (channelName.isNullOrBlank()) channelName = info.username
+            if (channelImage.isNullOrBlank()) channelImage = info.avatarUrl
+            kickChatroomId = info.chatroomId ?: kickChatroomId
+            info.liveStream?.let { ls ->
+                title = ls.title ?: title
+                gameId = ls.gameId ?: gameId
+                gameSlug = ls.gameSlug ?: gameSlug
+                gameName = ls.gameName ?: gameName
+                viewerCount = ls.viewerCount ?: viewerCount
+                createdAt = ls.createdAt ?: createdAt
+                thumbnail = ls.thumbnail ?: thumbnail
+            }
+            if (!info.isLive && resolvedUrl.isNullOrBlank()) {
+                streamEnded = true
+                serviceListener?.toast(getString(R.string.stream_offline, channelName ?: channelSlug), Toast.LENGTH_SHORT)
+                serviceListener?.updateVideoInfo()
+                return
+            }
+        }
+
+        if (resolvedUrl.isNullOrBlank()) {
+            streamEnded = true
+            serviceListener?.toast(getString(R.string.stream_offline, channelName ?: channelSlug), Toast.LENGTH_SHORT)
+            serviceListener?.updateVideoInfo()
+            return
+        }
+
+        kickPlaybackUrl = resolvedUrl
+        playlistUrl = resolvedUrl
+        if (qualities.isNullOrEmpty()) {
+            qualities = listOf(
+                VideoQuality(name = VideoQuality.AUTO_QUALITY, url = resolvedUrl),
+                VideoQuality(name = VideoQuality.AUDIO_ONLY_QUALITY, url = resolvedUrl),
+                VideoQuality(name = VideoQuality.CHAT_ONLY_QUALITY),
+            )
+            if (quality == null) {
+                quality = qualities?.firstOrNull()
+            }
+        }
+        serviceListener?.changePlayerMode()
+        updateNotification()
+        serviceListener?.updateVideoInfo()
+
+        if (quality?.name == VideoQuality.CHAT_ONLY_QUALITY) {
+            return
+        }
+
+        if (!videoHidden && quality?.name != VideoQuality.AUDIO_ONLY_QUALITY && serviceListener == null) {
+            kotlinx.coroutines.withTimeoutOrNull(400L) {
+                while (serviceListener == null) delay(10L)
+            }
+        }
+
+        player?.let { p ->
+            val networkLibrary = prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP)
+            val dsFactory = DefaultDataSource.Factory(
+                this@ExoPlayerService,
+                when {
+                    networkLibrary == C.CRONET && xtraModule.cronetEngine.value != null ->
+                        CronetDataSource.Factory(xtraModule.cronetEngine.value, xtraModule.cronetExecutor.value, null, 0, false, false, null, null, null) { false }
+                    else ->
+                        OkHttpDataSource.Factory(xtraModule.okHttpClient.value, null, null, null, null) { false }
+                }
+            )
+            val hlsSource = HlsMediaSource.Factory(dsFactory)
+                .setAllowChunklessPreparation(true)
+                .createMediaSource(MediaItem.fromUri(resolvedUrl))
+            p.trackSelectionParameters = p.trackSelectionParameters.buildUpon().apply {
+                if (quality?.name == VideoQuality.AUDIO_ONLY_QUALITY) {
+                    setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, true)
+                } else {
+                    setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_VIDEO, false)
+                    clearVideoSizeConstraints()
+                }
+            }.build()
+            p.setMediaSource(hlsSource)
+            p.volume = userVolume()
+            p.setPlaybackSpeed(1f)
+            p.prepare()
+            p.playWhenReady = !restorePauseState || !paused
+        }
+    }
+
     private suspend fun loadVideo(restorePauseState: Boolean = false) {
+        if (platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) {
+            val vId = videoId
+            val playbackPosition = (savedPosition ?: 0L).coerceAtLeast(0L)
+            videoStartPosition = playbackPosition
+            val resolvedUrl = kickPlaybackUrl?.takeIf { it.isNotBlank() }
+                ?: vId?.let { runCatching { xtraModule.kickRepository.getVodPlaybackUrl(it) }.getOrNull() }
+            if (!resolvedUrl.isNullOrBlank()) {
+                kickPlaybackUrl = resolvedUrl
+                playlistUrl = resolvedUrl
+                player?.let { p ->
+                    val dsFactory = DefaultDataSource.Factory(
+                        this@ExoPlayerService,
+                        OkHttpDataSource.Factory(xtraModule.okHttpClient.value, null, null, null, null) { false },
+                    )
+                    val source = HlsMediaSource.Factory(dsFactory)
+                        .setAllowChunklessPreparation(true)
+                        .createMediaSource(MediaItem.fromUri(resolvedUrl))
+                    p.setMediaSource(source, playbackPosition)
+                    p.volume = userVolume()
+                    p.setPlaybackSpeed(prefs().getFloat(C.PLAYER_SPEED, 1f))
+                    p.prepare()
+                    p.playWhenReady = !restorePauseState || !paused
+                }
+            }
+            updateNotification()
+            serviceListener?.updateVideoInfo()
+            return
+        }
         videoId?.let { videoId ->
             val playbackPosition = (if (prefs().getBoolean(C.PLAYER_USE_VIDEO_POSITIONS, true)) {
                 val localPos = videoId.toLongOrNull()?.let { xtraModule.playerRepository.getVideoPosition(it)?.position }
@@ -2383,6 +2515,31 @@ class ExoPlayerService : BasePlaybackService() {
     }
 
     private suspend fun loadClip(restorePauseState: Boolean = false) {
+        if (platform == com.github.andreyasadchy.xtra.platform.Platform.KICK) {
+            val resolvedUrl = kickPlaybackUrl?.takeIf { it.isNotBlank() }
+                ?: clipId?.let { runCatching { xtraModule.kickRepository.getClipPlaybackUrl(it) }.getOrNull() }
+            if (!resolvedUrl.isNullOrBlank()) {
+                kickPlaybackUrl = resolvedUrl
+                player?.let { p ->
+                    val dsFactory = DefaultDataSource.Factory(
+                        this@ExoPlayerService,
+                        OkHttpDataSource.Factory(xtraModule.okHttpClient.value, null, null, null, null) { false },
+                    )
+                    val source = if (resolvedUrl.contains(".m3u8", ignoreCase = true)) {
+                        HlsMediaSource.Factory(dsFactory).setAllowChunklessPreparation(true).createMediaSource(MediaItem.fromUri(resolvedUrl))
+                    } else {
+                        ProgressiveMediaSource.Factory(dsFactory).createMediaSource(MediaItem.fromUri(resolvedUrl))
+                    }
+                    p.setMediaSource(source)
+                    p.volume = userVolume()
+                    p.setPlaybackSpeed(prefs().getFloat(C.PLAYER_SPEED, 1f))
+                    p.prepare()
+                    p.playWhenReady = !restorePauseState || !paused
+                    p.seekTo(savedPosition ?: 0L)
+                }
+            }
+            return
+        }
         clipId?.let { clipId ->
             val networkLibrary = prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP)
             if (qualities.isNullOrEmpty()) {

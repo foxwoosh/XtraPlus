@@ -45,11 +45,14 @@ class FollowedChannelsViewModel(
         get() = filter.value?.order ?: FollowedChannelsSortDialog.ORDER_DESC
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val flow = filter.flatMapLatest {
+    val flow = kotlinx.coroutines.flow.combine(
+        filter,
+        com.github.andreyasadchy.xtra.platform.PlatformState.activePlatform,
+    ) { f, p -> f to p }.flatMapLatest { (_, activePlatform) ->
         Pager(
             PagingConfig(pageSize = 15, prefetchDistance = 5, initialLoadSize = 15)
         ) {
-            FollowedChannelsDataSource(
+            val twitchSource = FollowedChannelsDataSource(
                 userId = applicationContext.tokenPrefs().getString(C.USER_ID, null),
                 sort = when (sort) {
                     FollowedChannelsSortDialog.SORT_FOLLOWED_AT -> "created_at"
@@ -77,6 +80,27 @@ class FollowedChannelsViewModel(
                     items.value.map { it.login }
                 },
             )
+            when (activePlatform) {
+                com.github.andreyasadchy.xtra.platform.PlatformFilter.TWITCH -> twitchSource
+                com.github.andreyasadchy.xtra.platform.PlatformFilter.KICK -> {
+                    val kickRepo = (applicationContext.applicationContext as XtraApp).xtraModule.kickRepository
+                    com.github.andreyasadchy.xtra.repository.datasource.KickFollowedChannelsDataSource(
+                        kickRepository = kickRepo,
+                        localFollowsRepository = localChannelFollowsRepository,
+                    )
+                }
+                com.github.andreyasadchy.xtra.platform.PlatformFilter.ALL -> {
+                    val kickRepo = (applicationContext.applicationContext as XtraApp).xtraModule.kickRepository
+                    com.github.andreyasadchy.xtra.repository.datasource.MergedPagingSource(
+                        twitchSource = twitchSource,
+                        kickSource = com.github.andreyasadchy.xtra.repository.datasource.KickFollowedChannelsDataSource(
+                            kickRepository = kickRepo,
+                            localFollowsRepository = localChannelFollowsRepository,
+                        ),
+                        merge = { t, k -> com.github.andreyasadchy.xtra.platform.PlatformMerge.mergeUsers(t, k) },
+                    )
+                }
+            }
         }.flow
     }.cachedIn(viewModelScope)
 

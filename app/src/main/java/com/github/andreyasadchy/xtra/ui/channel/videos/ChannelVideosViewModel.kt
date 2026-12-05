@@ -78,6 +78,14 @@ class ChannelVideosViewModel(
         Pager(
             PagingConfig(pageSize = 30, prefetchDistance = 3, initialLoadSize = 30)
         ) {
+            if (com.github.andreyasadchy.xtra.platform.Platform.fromWire(args.platform) == com.github.andreyasadchy.xtra.platform.Platform.KICK) {
+                val kickRepo = (applicationContext.applicationContext as XtraApp).xtraModule.kickRepository
+                return@Pager com.github.andreyasadchy.xtra.repository.datasource.KickChannelVideosDataSource(
+                    kickRepository = kickRepo,
+                    channelSlug = args.channelLogin.orEmpty(),
+                    sortByViews = sort == VideosSortDialog.SORT_VIEWS,
+                )
+            }
             ChannelVideosDataSource(
                 channelId = args.channelId,
                 channelLogin = args.channelLogin,

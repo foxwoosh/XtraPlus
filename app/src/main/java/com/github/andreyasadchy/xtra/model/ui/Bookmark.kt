@@ -1,5 +1,6 @@
 package com.github.andreyasadchy.xtra.model.ui
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -21,6 +22,8 @@ class Bookmark(
     var type: String? = null,
     var duration: String? = null,
     var animatedPreviewURL: String? = null,
+    @ColumnInfo(defaultValue = "twitch")
+    val platform: String = "twitch",
 ) {
 
     @PrimaryKey(autoGenerate = true)

@@ -1581,4 +1581,22 @@
     <string name="tv_buffer_reset_default">Ripristina valori predefiniti</string>
     <string name="tv_buffer_reset_default_summary">Ripristina i valori consigliati del profilo Predefinito</string>
     <string name="tv_buffer_reset_done">Impostazioni del buffer ripristinate ai valori predefiniti</string>
+    <string name="platform_twitch">Twitch</string>
+    <string name="platform_kick">Kick</string>
+    <string name="platform_all">Tutti</string>
+    <string name="kick_enabled_title">Mostra Kick</string>
+    <string name="kick_enabled_summary">Aggiunge Kick accanto a Twitch con selettore rapido (Twitch, Kick, Tutti)</string>
+    <string name="kick_auto_green_theme_title">Tema verde automatico su Kick</string>
+    <string name="kick_auto_green_theme_summary">Passa al colore verde Kick quando navighi su Kick</string>
+    <string name="kick_account_title">Account Kick</string>
+    <string name="kick_account_summary_signed_out">Accedi a Kick per sincronizzare i seguiti e usare la chat</string>
+    <string name="kick_account_summary_signed_in">Kick: %1$s</string>
+    <string name="kick_login_web_title">Accedi su kick.com</string>
+    <string name="kick_login_web_description">Accedi con il tuo account Kick nel browser. I tuoi account Twitch rimangono invariati.</string>
+    <string name="kick_login_web_button">Accedi a Kick</string>
+    <string name="kick_login_success">Accesso a Kick effettuato come %1$s</string>
+    <string name="kick_logged_out">Disconnesso da Kick</string>
+    <string name="kick_chat_connect_failed">Impossibile connettersi alla chat di Kick</string>
+    <string name="kick_login_required_chat">Accedi a Kick nelle impostazioni per inviare messaggi</string>
+    <string name="kick_chat_send_failed">Impossibile inviare il messaggio nella chat di Kick</string>
 </resources>

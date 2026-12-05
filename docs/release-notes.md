@@ -1,13 +1,16 @@
-# XtraPlus 1.4.14
+# XtraPlus 1.5.0
 
-### Improvements (Android TV)
-- **Home Infinite Scroll on Recommended Channels**:
-  - When *Load more streams in all rows* is enabled, the **Recommended channels** row now loads more streams as you scroll right instead of stopping at a *See all* card.
-
-### Bug Fix (Android TV)
-- **Side Menu Navigation on Startup**:
-  - Fixed an issue where the side menu could lose focus when opening the app (with *Hide side menu on launch* disabled), preventing **Up / Down** scrolling until moving right and back left.
+### New Feature — Kick Support (Android TV & Mobile)
+- **Instant Platform Switcher (Twitch / Kick / All)**:
+  - Switch seamlessly between **Twitch**, **Kick**, or **All** (merged feeds) from the Android TV side menu (open & compact rail), the quick switcher pill next to *Refresh* on TV Home, or the top switcher bar on Mobile.
+  - Defaults to **Twitch** on launch, and includes a **Show Kick** toggle in Interface settings if you prefer a 100% Twitch experience.
+- **Official Platform Badges & Merged Categories**:
+  - In **All** mode, stream cards display the official Twitch or Kick logo, and shared categories (*Just Chatting*, *GTA V*, *Valorant*, etc.) merge cleanly with both logos side by side.
+- **Kick Live Streams, TV Previews, VODs, Clips, Chat & Account**:
+  - Watch Kick live streams, live TV card previews, VODs, and clips directly in ExoPlayer, read and send real-time Kick chat (including Kick native emotes and 7TV Kick emotes), and sign in with an isolated Kick account without affecting your Twitch accounts.
+- **Automatic Kick Green Theme**:
+  - Automatically transitions the accent color to Kick green when browsing Kick (can be disabled in Interface settings).
 
 ### Install
-- **Direct APK**: Download the 1.4.14 APK below and install it over the previous version — your settings and account are kept.
+- **Direct APK**: Download the 1.5.0 APK below and install it over the previous version — your settings and Twitch accounts are kept.
 - **Android TV / Fire TV (Downloader app)**: Enter code **`8750269`** (or `aftv.news/8750269`) to always download the latest release automatically.

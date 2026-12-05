@@ -91,6 +91,9 @@ object TvAmbient {
         context.prefs().getString(C.TV_AMBIENT_COLOR, "violet") == "dynamic"
 
     fun color(context: Context): Int? {
+        if (com.github.andreyasadchy.xtra.platform.PlatformState.shouldUseKickGreenTheme) {
+            return com.github.andreyasadchy.xtra.platform.PlatformState.KICK_GREEN
+        }
         val key = context.prefs().getString(C.TV_AMBIENT_COLOR, "violet") ?: "violet"
         return if (key == "dynamic") {
             loadDynamic(context)
