@@ -108,6 +108,7 @@ import com.google.android.material.timepicker.TimeFormat
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.max
@@ -7528,6 +7529,11 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
      * downloaded videos are local files.
      * Android 17+ finds devices only with "devices on local network": until it is granted a plain button asks for it.
      */
+    /** The "player_cast" switch may have changed in the settings. */
+    fun refreshCastButton() {
+        if (_binding != null) setupCastButton()
+    }
+
     private fun setupCastButton() {
         val button = binding.playerControls.cast ?: return
         val permissionButton = binding.playerControls.castPermission ?: return
@@ -7624,11 +7630,18 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     private var castFailedContent: Pair<com.github.andreyasadchy.xtra.cast.CastMediaSpec.Kind, String>? = null
     /** Last position of the content of the player on the Cast device: where the local player goes on after it. */
     private var castLastPositionMs: Long? = null
+    /** The content was sent again once after an error of the receiver. */
+    private var castRetried = false
+    /** The receiver played (or loaded) the content since it was sent: an error then is its own, not a stale state. */
+    private var castSawActive = false
     /** Player buttons hidden while casting, with their visibility before. */
     private val castHiddenViews = HashMap<View, Int>()
 
     val isCasting: Boolean
         get() = playbackService?.castActive == true
+
+    /** What the player shows, as the Cast receiver knows it (kind and id). */
+    fun castContent() = com.github.andreyasadchy.xtra.cast.CastMediaResolver.contentOf(playbackService)
 
     /**
      * The player follows the Cast session: a device just connected, or the session plays (or played, in this app) what
@@ -7665,31 +7678,73 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
 
     private fun startCastMode(reuseRemote: Boolean) {
         val service = playbackService ?: return
-        val ctx = context ?: return
         if (castLoadJob?.isActive == true) return
         val content = com.github.andreyasadchy.xtra.cast.CastMediaResolver.contentOf(service) ?: return
         val localPositionMs = getCurrentPosition() ?: 0L
         castLastPositionMs = null
+        castRetried = false
         service.enterCastMode()
         applyCastMode(true)
         if (reuseRemote) {
             CastManager.appOwnsSession = true
+            castSawActive = true
             return
         }
+        loadOnCast(service, content, localPositionMs, waitForReceiver = true)
+    }
+
+    /**
+     * Sends the content of the player to the Cast device. [waitForReceiver]: the state of the receiver comes a moment after
+     * the connection, it may already play this content (another phone, the session of before): it is then kept as it is.
+     */
+    private fun loadOnCast(
+        service: BasePlaybackService,
+        content: Pair<com.github.andreyasadchy.xtra.cast.CastMediaSpec.Kind, String>,
+        positionMs: Long,
+        waitForReceiver: Boolean,
+    ) {
+        val ctx = context ?: return
         val xtraModule = (ctx.applicationContext as com.github.andreyasadchy.xtra.XtraApp).xtraModule
+        castSawActive = false
+        castLoadJob?.cancel()
         castLoadJob = viewLifecycleOwner.lifecycleScope.launch {
-            val spec = com.github.andreyasadchy.xtra.cast.CastMediaResolver.resolve(ctx.applicationContext, xtraModule, service, localPositionMs)
+            if (waitForReceiver) {
+                val remote = kotlinx.coroutines.withTimeoutOrNull(1500L) {
+                    CastManager.remotePlayback.first { it != null }
+                }
+                if (remote != null && remote.contentKind == content.first && remote.contentId == content.second &&
+                    !remote.hasError && !remote.hasFinished
+                ) {
+                    CastManager.appOwnsSession = true
+                    castSawActive = true
+                    castLoadJob = null
+                    onRemotePlayback(remote)
+                    return@launch
+                }
+            }
+            val spec = com.github.andreyasadchy.xtra.cast.CastMediaResolver.resolve(ctx.applicationContext, xtraModule, service, positionMs)
             val loaded = spec != null && CastManager.load(spec)
             if (playbackService !== service) return@launch
-            if (loaded) {
-                CastManager.appOwnsSession = true
-            } else {
-                castFailedContent = content
-                context?.let { com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(it, R.string.player_cast_failed, Toast.LENGTH_LONG).show() }
-                stopCastMode(resumePositionMs = localPositionMs)
+            castLoadJob = null
+            when {
+                loaded -> CastManager.appOwnsSession = true
+                // no address for a stream: it is most likely over, the local player shows it offline
+                spec == null && service.type == BasePlaybackService.STREAM -> leaveCast(showError = false)
+                else -> leaveCast(showError = true)
             }
         }
         _binding?.bufferingIndicator?.visibility = View.VISIBLE
+    }
+
+    /** The Cast device cannot play it (anymore): the session ends, the video comes back here. */
+    private fun leaveCast(showError: Boolean) {
+        val content = com.github.andreyasadchy.xtra.cast.CastMediaResolver.contentOf(playbackService)
+        if (showError) {
+            context?.let { com.github.andreyasadchy.xtra.ui.tv.TvToast.makeText(it, R.string.player_cast_failed, Toast.LENGTH_LONG).show() }
+        }
+        castFailedContent = content
+        stopCastMode(resumePositionMs = castLastPositionMs ?: 0L)
+        CastManager.endSession(stopCasting = true)
     }
 
     private fun stopCastMode(resumePositionMs: Long?) {
@@ -7698,15 +7753,47 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         castLastPositionMs = null
         playbackService?.exitCastMode(resumePositionMs)
         applyCastMode(false)
+        onLocalVideoBack()
     }
+
+    /** Cast mode ended: the surface the service kept hidden while casting shows the local video again. */
+    protected open fun onLocalVideoBack() {}
 
     private fun onRemotePlayback(remote: CastManager.RemotePlayback?) {
         val service = playbackService ?: return
-        if (!service.castActive || _binding == null) return
+        if (_binding == null) return
         val content = com.github.andreyasadchy.xtra.cast.CastMediaResolver.contentOf(service)
-        if (remote != null && content != null && remote.contentKind == content.first && remote.contentId == content.second) {
-            if (!remote.hasError && !remote.hasFinished) {
-                castLastPositionMs = remote.positionMs
+        val isThis = remote != null && content != null && remote.contentKind == content.first && remote.contentId == content.second
+        if (!service.castActive) {
+            // the state of the receiver came after the connection (session resumed): it may play what the player shows
+            if (isThis && CastManager.isConnected) {
+                syncCastMode(CastManager.connectionState.value, CastManager.connectionState.value)
+            }
+            return
+        }
+        if (isThis && castLoadJob?.isActive != true) {
+            remote!!
+            if (remote.isPlaying || remote.isBuffering) {
+                castSawActive = true
+            }
+            when {
+                remote.hasFinished && service.type == BasePlaybackService.STREAM -> {
+                    // the stream is over: as on the phone, the player shows it offline
+                    leaveCast(showError = false)
+                    return
+                }
+                remote.hasError && castSawActive -> {
+                    castSawActive = false
+                    if (!castRetried) {
+                        // the address may have expired (long cut): once with a fresh one
+                        castRetried = true
+                        loadOnCast(service, content!!, castLastPositionMs ?: 0L, waitForReceiver = false)
+                    } else {
+                        leaveCast(showError = true)
+                        return
+                    }
+                }
+                !remote.hasError && !remote.hasFinished -> castLastPositionMs = remote.positionMs
             }
         }
         if (castLoadJob?.isActive != true) {

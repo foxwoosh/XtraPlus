@@ -1,7 +1,6 @@
 package com.github.andreyasadchy.xtra.cast
 
 import android.content.Context
-import com.github.andreyasadchy.xtra.ui.main.MainActivity
 import com.google.android.gms.cast.CastMediaControlIntent
 import com.google.android.gms.cast.framework.CastOptions
 import com.google.android.gms.cast.framework.OptionsProvider
@@ -18,16 +17,17 @@ import com.google.android.gms.cast.framework.media.NotificationOptions
 class CastOptionsProvider : OptionsProvider {
 
     override fun getCastOptions(context: Context): CastOptions {
-        // no expanded controller: the player itself is the remote, the notification opens the app
         val notificationOptions = NotificationOptions.Builder()
             .setActions(
                 listOf(MediaIntentReceiver.ACTION_TOGGLE_PLAYBACK, MediaIntentReceiver.ACTION_STOP_CASTING),
                 intArrayOf(0, 1)
             )
-            .setTargetActivityClassName(MainActivity::class.java.name)
+            .setTargetActivityClassName(CastOpenActivity::class.java.name)
             .build()
+        // what the notification and the mini controller open: the player, on what is cast, in remote mode
         val mediaOptions = CastMediaOptions.Builder()
             .setNotificationOptions(notificationOptions)
+            .setExpandedControllerActivityClassName(CastOpenActivity::class.java.name)
             .build()
         return CastOptions.Builder()
             .setReceiverApplicationId(CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID)

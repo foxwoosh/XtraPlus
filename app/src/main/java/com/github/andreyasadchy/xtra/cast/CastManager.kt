@@ -61,11 +61,16 @@ object CastManager {
         val durationMs: Long,
         val contentKind: CastMediaSpec.Kind?,
         val contentId: String?,
+        val title: String? = null,
+        val subtitle: String? = null,
+        val imageUrl: String? = null,
     ) {
         val isPlaying get() = playerState == MediaStatus.PLAYER_STATE_PLAYING
         val isBuffering get() = playerState == MediaStatus.PLAYER_STATE_BUFFERING || playerState == MediaStatus.PLAYER_STATE_LOADING
         val hasError get() = playerState == MediaStatus.PLAYER_STATE_IDLE && idleReason == MediaStatus.IDLE_REASON_ERROR
         val hasFinished get() = playerState == MediaStatus.PLAYER_STATE_IDLE && idleReason == MediaStatus.IDLE_REASON_FINISHED
+        /** Something of this app is on the receiver, to show in the mini controller. */
+        val isOwnMedia get() = contentKind != null && contentId != null && playerState != MediaStatus.PLAYER_STATE_IDLE
     }
 
     private val _connectionState = MutableStateFlow<ConnectionState>(ConnectionState.Unavailable)
@@ -215,6 +220,9 @@ object CastManager {
             durationMs = client.streamDuration.coerceAtLeast(0),
             contentKind = CastMediaSpec.Kind.fromKey(customData?.optString(CastMediaSpec.CUSTOM_DATA_KIND)),
             contentId = customData?.optString(CastMediaSpec.CUSTOM_DATA_ID)?.takeIf { it.isNotEmpty() },
+            title = client.mediaInfo?.metadata?.getString(MediaMetadata.KEY_TITLE),
+            subtitle = client.mediaInfo?.metadata?.getString(MediaMetadata.KEY_SUBTITLE),
+            imageUrl = client.mediaInfo?.metadata?.images?.firstOrNull()?.url?.toString(),
         )
     }
 

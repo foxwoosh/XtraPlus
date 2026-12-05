@@ -102,6 +102,10 @@ class ExoPlayerFragment : PlayerFragment() {
         applyCurrentVideoOutput()
     }
 
+    override fun onLocalVideoBack() {
+        applyCurrentVideoOutput()
+    }
+
     private fun syncVodMutedSegmentsFromManifest() {
         val service = playbackService
         if (service?.type != BasePlaybackService.VIDEO) {

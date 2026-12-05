@@ -133,6 +133,7 @@ class MainActivity : AppCompatActivity() {
         const val INTENT_START_AUDIO_ONLY = "com.github.andreyasadchy.xtra.START_AUDIO_ONLY"
         const val INTENT_PLAY_PAUSE_PLAYER = "com.github.andreyasadchy.xtra.PLAY_PAUSE_PLAYER"
         const val INTENT_CLOSE_PLAYER = "com.github.andreyasadchy.xtra.CLOSE_PLAYER"
+        const val INTENT_OPEN_CAST = "com.github.andreyasadchy.xtra.OPEN_CAST"
         private const val MULTI_STREAM_TAG = "multiStream"
         /** The list of the other streams is loaded again every minute while a stream plays. */
         private const val QUEUE_REFRESH_MS = 60_000L
@@ -832,6 +833,11 @@ class MainActivity : AppCompatActivity() {
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                com.github.andreyasadchy.xtra.cast.CastManager.remotePlayback.collect { updateCastMiniController() }
+            }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.clip.collectLatest { clip ->
                     if (clip != null) {
                         if (!clip.id.isNullOrBlank()) {
@@ -996,6 +1002,12 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         lastUserInteractionAt = android.os.SystemClock.elapsedRealtime()
         restorePlayerFragment()
+        if (!com.github.andreyasadchy.xtra.cast.CastManager.isEnabled(this)) {
+            // Cast switched off in the settings during a session (the player button settings do not recreate this
+            // activity): it ends, and an open player takes the video back (no-op without a CastContext)
+            com.github.andreyasadchy.xtra.cast.CastManager.endSession(stopCasting = true)
+            (playerFragment as? PlayerFragment)?.refreshCastButton()
+        }
         if (isTv) {
             updateTvMenuAccount()
         } else {
@@ -3180,6 +3192,7 @@ class MainActivity : AppCompatActivity() {
                     startOfflineVideo(it)
                 }
             }
+            INTENT_OPEN_CAST -> openCastContent()
             INTENT_OPEN_PLAYER -> {
                 if (playerFragment != null) {
                     (playerFragment as? PlayerFragment)?.maximize()
@@ -4217,6 +4230,7 @@ class MainActivity : AppCompatActivity() {
         supportFragmentManager.beginTransaction()
             .replace(R.id.playerContainer, fragment).commit()
         viewModel.isPlayerOpened = true
+        updateCastMiniController()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE) &&
             prefs.getBoolean(C.PLAYER_PICTURE_IN_PICTURE, true)
@@ -4385,6 +4399,51 @@ class MainActivity : AppCompatActivity() {
         com.github.andreyasadchy.xtra.ui.tv.TvPlaybackState.update(mainLogin, pipLogins)
     }
 
+    /**
+     * Google Cast, mobile UI: what this app casts can be controlled from the bottom of the app once the player is closed
+     * (the player itself is the remote while it is open). The fragment is inflated only with a CastContext.
+     */
+    private fun updateCastMiniController() {
+        val container = binding.castMiniController ?: return
+        val remote = com.github.andreyasadchy.xtra.cast.CastManager.remotePlayback.value
+        val visible = com.github.andreyasadchy.xtra.cast.CastManager.castContext != null &&
+                com.github.andreyasadchy.xtra.cast.CastManager.isConnected &&
+                remote?.isOwnMedia == true && !viewModel.isPlayerOpened
+        if (visible && container.childCount == 0 && !supportFragmentManager.isStateSaved) {
+            layoutInflater.inflate(R.layout.player_cast_mini_controller, container, true)
+        }
+        container.visibility = if (visible) View.VISIBLE else View.GONE
+    }
+
+    /** From the Cast notification or the mini controller: the player on what is cast; it goes in remote mode by itself. */
+    private fun openCastContent() {
+        val remote = com.github.andreyasadchy.xtra.cast.CastManager.remotePlayback.value ?: return
+        val id = remote.contentId ?: return
+        val player = playerFragment as? PlayerFragment
+        if (player != null && player.castContent() == (remote.contentKind to id)) {
+            player.maximize()
+            return
+        }
+        when (remote.contentKind) {
+            com.github.andreyasadchy.xtra.cast.CastMediaSpec.Kind.STREAM -> startStream(
+                Stream(
+                    channelLogin = id,
+                    channelName = remote.title ?: id,
+                    title = remote.subtitle,
+                    thumbnailURL = remote.imageUrl,
+                )
+            )
+            com.github.andreyasadchy.xtra.cast.CastMediaSpec.Kind.CLIP -> viewModel.loadClip(
+                id,
+                prefs.getString(C.NETWORK_LIBRARY, C.OKHTTP),
+                TwitchApiHelper.getGQLHeaders(this),
+                TwitchApiHelper.getHelixHeaders(this),
+                prefs.getBoolean(C.ENABLE_INTEGRITY, false),
+            )
+            null -> {}
+        }
+    }
+
     fun closePlayer(focusHome: Boolean = true) {
         cancelPendingStreamSwitch()
         binding.root.removeCallbacks(keepFocusInPlayerAction)
@@ -4419,6 +4478,7 @@ class MainActivity : AppCompatActivity() {
         }
         updateTvNowPlaying()
         viewModel.isPlayerOpened = false
+        updateCastMiniController()
         if (!tvMultiStreamShown) {
             refreshVisibleScreensIfStale(60_000L)
         }
